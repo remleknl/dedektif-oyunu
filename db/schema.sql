@@ -66,11 +66,31 @@ CREATE TABLE IF NOT EXISTS contradictions (
     explanation  TEXT    NOT NULL
 );
 
+-- Kullanıcı profilleri
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT    NOT NULL UNIQUE,
+    email         TEXT    NOT NULL UNIQUE,
+    password_hash TEXT    NOT NULL,
+    created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Şifre sıfırlama doğrulama kodları (6 haneli)
+CREATE TABLE IF NOT EXISTS password_reset_codes (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    code       TEXT    NOT NULL,
+    expires_at TEXT    NOT NULL,
+    used       INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Oyun oturumları: her oynanış bir satır
 CREATE TABLE IF NOT EXISTS game_sessions (
     id                    INTEGER PRIMARY KEY AUTOINCREMENT,
     scenario_key          TEXT    NOT NULL DEFAULT 'easy_karaca',
     player_name           TEXT    NOT NULL,
+    user_id               INTEGER REFERENCES users(id),
     started_at            TEXT    NOT NULL DEFAULT (datetime('now')),
     completed_at          TEXT,
     status                TEXT    NOT NULL DEFAULT 'active'

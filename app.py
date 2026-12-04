@@ -4,12 +4,20 @@ import streamlit as st
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from db.db import init_db, get_scenarios, create_session, get_clue, get_room
-from ui.room_view import render_room_view, get_cached_base64_file
+from db.auth import (
+    create_reset_code,
+    get_or_create_user_session,
+    login_user,
+    register_user,
+    reset_password_with_code,
+    restart_user_session,
+)
+from db.db import get_clue, get_connection, get_room, get_scenarios, init_db
+from ui.room_view import get_cached_base64_file, render_room_view
 
 st.set_page_config(page_title="Dedektif Oyunu", page_icon="🕵️", layout="wide")
 
-init_db(seed=False)
+init_db(seed=True)
 
 
 def apply_hub_theme():
@@ -61,18 +69,12 @@ def apply_hub_theme():
             transform: translateY(-3px);
             border-color: #f6e05e;
         }
-        .case-card-selected {
-            border: 2px solid #f6e05e !important;
-            box-shadow: 0 0 20px rgba(246, 224, 94, 0.28) !important;
-        }
-        .case-card-cover-link {
-            display: block;
+        .case-card-cover {
             position: relative;
             width: 100%;
             height: 205px;
             background-size: cover;
             background-position: center;
-            text-decoration: none !important;
             border-bottom: 1px solid rgba(212, 175, 55, 0.3);
         }
         .case-card-overlay {
@@ -131,6 +133,49 @@ def apply_hub_theme():
     """, unsafe_allow_html=True)
 
 
+def _restore_user_from_db(uid_value: str | None = None) -> dict | None:
+    """Tam sayfa yenilemesinde kullanıcıyı uid veya en son oturum üzerinden geri yükler."""
+    with get_connection() as conn:
+        if uid_value:
+            try:
+                row = conn.execute(
+                    "SELECT id, username, email FROM users WHERE id = ?",
+                    (int(uid_value),),
+                ).fetchone()
+                if row:
+                    return {"id": row["id"], "username": row["username"], "email": row["email"]}
+            except (TypeError, ValueError):
+                pass
+
+        last_row = conn.execute(
+            """
+            SELECT u.id, u.username, u.email
+            FROM game_sessions gs
+            JOIN users u ON u.id = gs.user_id
+            WHERE gs.user_id IS NOT NULL
+            ORDER BY gs.id DESC
+            LIMIT 1
+            """
+        ).fetchone()
+        if last_row:
+            return {
+                "id": last_row["id"],
+                "username": last_row["username"],
+                "email": last_row["email"],
+            }
+
+        single_user = conn.execute(
+            "SELECT id, username, email FROM users ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        if single_user:
+            return {
+                "id": single_user["id"],
+                "username": single_user["username"],
+                "email": single_user["email"],
+            }
+    return None
+
+
 # ── Session state başlangıç değerleri ─────────────────────────────────────────
 if "session_id" not in st.session_state:
     st.session_state.session_id = None
@@ -139,10 +184,45 @@ if "page" not in st.session_state:
     st.session_state.page = "home"  # "home" | "game" | "end"
 
 if "active_scenario_slug" not in st.session_state:
-    st.session_state.active_scenario_slug = "easy_karaca"
+    st.session_state.active_scenario_slug = None
 
 if "player_name" not in st.session_state:
     st.session_state.player_name = ""
+
+if "current_user" not in st.session_state:
+    st.session_state.current_user = None
+
+if "logged_out_explicitly" not in st.session_state:
+    st.session_state.logged_out_explicitly = False
+
+# Tam sayfa yenilemesinde kullanıcıyı geri yükle (bilinçli çıkış yapılmadıysa)
+if not st.session_state.current_user and not st.session_state.logged_out_explicitly:
+    restored = _restore_user_from_db(st.query_params.get("uid"))
+    if restored:
+        st.session_state.current_user = restored
+        st.session_state.player_name = restored["username"]
+
+# Büyüteçten (?clue_id=...) tam sayfa yenilemesiyle gelindiyse oyun ekranına geri dön
+raw_clue_id = st.query_params.get("clue_id")
+if raw_clue_id:
+    try:
+        clue_row = get_clue(int(raw_clue_id))
+        if clue_row:
+            room_row = get_room(int(clue_row["room_id"]))
+            if room_row:
+                st.session_state.active_scenario_slug = room_row["scenario_key"]
+                st.session_state.page = "game"
+                if st.session_state.current_user and not st.session_state.session_id:
+                    with get_connection() as conn:
+                        sid, _ = get_or_create_user_session(
+                            conn=conn,
+                            user_id=int(st.session_state.current_user["id"]),
+                            player_name=st.session_state.current_user["username"],
+                            scenario_key=room_row["scenario_key"],
+                        )
+                    st.session_state.session_id = sid
+    except (TypeError, ValueError):
+        pass
 
 
 def _badge_for_level(level: str) -> str:
@@ -153,43 +233,158 @@ def _badge_for_level(level: str) -> str:
     }.get(level, "badge-easy")
 
 
-# ── Sayfa yönlendirme ─────────────────────────────────────────────────────────
-def show_home():
-    # Büyüteçten (?clue_id=...) tam sayfa yenilemesiyle gelindiyse oyun ekranına geri dön
-    raw_clue_id = st.query_params.get("clue_id")
-    if raw_clue_id:
-        try:
-            clue_row = get_clue(int(raw_clue_id))
-            if clue_row:
-                room_row = get_room(int(clue_row["room_id"]))
-                if room_row:
-                    st.session_state.active_scenario_slug = room_row["scenario_key"]
-                    st.session_state.page = "game"
-                    st.rerun()
-        except (TypeError, ValueError):
-            pass
+def _open_scenario_for_user(user: dict, scenario_slug: str, force_restart: bool = False):
+    with get_connection() as conn:
+        if force_restart:
+            session_id = restart_user_session(
+                conn=conn,
+                user_id=int(user["id"]),
+                player_name=user["username"],
+                scenario_key=scenario_slug,
+            )
+            resumed = False
+        else:
+            session_id, resumed = get_or_create_user_session(
+                conn=conn,
+                user_id=int(user["id"]),
+                player_name=user["username"],
+                scenario_key=scenario_slug,
+            )
+    st.session_state.active_scenario_slug = scenario_slug
+    st.session_state.session_id = session_id
+    st.session_state.player_name = user["username"]
+    st.session_state.page = "game"
+    st.query_params.clear()
+    if force_restart:
+        st.toast("Vaka sıfırdan başlatıldı!", icon="🔄")
+    elif resumed:
+        st.toast("Kaldığın yerden devam ediliyor!", icon="▶️")
+    st.rerun()
 
+
+def render_auth_screen():
+    """Kullanıcı Girişi, Profil Oluşturma ve 6 Haneli Kodla Şifre Sıfırlama Ekranı."""
     apply_hub_theme()
-    assets_dir = os.path.join(os.path.dirname(__file__), "assets")
-    scenarios = [dict(r) for r in get_scenarios()]
+    st.markdown(
+        """
+        <div class="hub-hero">
+            <div class="hub-title">🕵️ DEDEKTİF PROFİL GİRİŞİ</div>
+            <div class="hub-subtitle">
+                Profilinle giriş yaparak kaldığın yerden devam et, yeni dedektif profili oluştur
+                veya doğrulama koduyla şifreni sıfırla.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-    clicked_slug = st.query_params.get("scenario_slug")
-    if clicked_slug:
-        matched = next((s for s in scenarios if s["slug"] == clicked_slug), None)
-        if matched:
-            if matched["is_ready"]:
-                st.session_state.active_scenario_slug = clicked_slug
-                st.query_params.clear()
+    tab_login, tab_register, tab_reset = st.tabs(
+        ["🔑 Giriş Yap", "🆕 Profil Oluştur", "📩 Şifremi Unuttum"]
+    )
+
+    with tab_login:
+        with st.form("login_form", clear_on_submit=False):
+            identifier = st.text_input("Kullanıcı Adı veya E-posta")
+            password = st.text_input("Şifre", type="password")
+            submitted = st.form_submit_button("Giriş Yap", use_container_width=True)
+
+        if submitted:
+            with get_connection() as conn:
+                user, msg = login_user(conn, identifier, password)
+            if user:
+                st.session_state.current_user = user
+                st.session_state.player_name = user["username"]
+                st.session_state.active_scenario_slug = None
+                st.session_state.logged_out_explicitly = False
+                st.session_state.page = "home"
                 st.rerun()
             else:
-                st.query_params.clear()
-                st.toast("Bu seviye için yeni odalar ve deliller yakında eklenecek.", icon="🔒")
+                st.error(msg)
+
+    with tab_register:
+        with st.form("register_form", clear_on_submit=True):
+            reg_username = st.text_input("Kullanıcı Adı (en az 3 karakter)")
+            reg_email = st.text_input("E-posta Adresi")
+            reg_password = st.text_input("Şifre (en az 6 karakter)", type="password")
+            reg_password_2 = st.text_input("Şifre Tekrar", type="password")
+            reg_submitted = st.form_submit_button("Profil Oluştur", use_container_width=True)
+
+        if reg_submitted:
+            if reg_password != reg_password_2:
+                st.error("Şifreler birbiriyle eşleşmiyor.")
+            else:
+                with get_connection() as conn:
+                    ok, msg = register_user(conn, reg_username, reg_email, reg_password)
+                if ok:
+                    st.success(msg)
+                else:
+                    st.error(msg)
+
+    with tab_reset:
+        st.caption("1. Adım: Kayıtlı e-posta adresini girip 6 haneli doğrulama kodu oluştur.")
+        reset_email = st.text_input("E-posta Adresin", key="reset_email_input")
+
+        if st.button("6 Haneli Doğrulama Kodu Gönder", use_container_width=True):
+            with get_connection() as conn:
+                code, msg = create_reset_code(conn, reset_email)
+            if code:
+                st.session_state["last_reset_code"] = code
+                st.success(msg)
+                st.info(f"Doğrulama kodun: **{code}** (10 dakika geçerli)")
+            else:
+                st.error(msg)
+
+        st.markdown("---")
+        st.caption("2. Adım: 6 haneli kodu ve yeni şifreni girerek şifreni güncelle.")
+        with st.form("reset_confirm_form", clear_on_submit=True):
+            confirm_email = st.text_input("E-posta Adresi", value=reset_email)
+            code_input = st.text_input("6 Haneli Kod", max_chars=6)
+            new_pw = st.text_input("Yeni Şifre (en az 6 karakter)", type="password")
+            new_pw_2 = st.text_input("Yeni Şifre Tekrar", type="password")
+            confirm_btn = st.form_submit_button("Şifreyi Güncelle", use_container_width=True)
+
+        if confirm_btn:
+            if new_pw != new_pw_2:
+                st.error("Yeni şifreler birbiriyle eşleşmiyor.")
+            else:
+                with get_connection() as conn:
+                    ok, msg = reset_password_with_code(conn, confirm_email, code_input, new_pw)
+                if ok:
+                    st.session_state.pop("last_reset_code", None)
+                    st.success(msg)
+                else:
+                    st.error(msg)
+
+
+def _render_user_bar(user: dict):
+    c_info, c_logout = st.columns([4.5, 1])
+    with c_info:
+        st.caption(f"🕵️ Dedektif Profili: **{user['username']}**")
+    with c_logout:
+        if st.button("Çıkış Yap", use_container_width=True):
+            st.session_state.current_user = None
+            st.session_state.session_id = None
+            st.session_state.active_scenario_slug = None
+            st.session_state.player_name = ""
+            st.session_state.logged_out_explicitly = True
+            st.session_state.page = "home"
+            st.query_params.clear()
+            st.rerun()
+
+
+# ── Sayfa yönlendirme ─────────────────────────────────────────────────────────
+def show_home(user: dict):
+    apply_hub_theme()
+    _render_user_bar(user)
+
+    assets_dir = os.path.join(os.path.dirname(__file__), "assets")
+    scenarios = [dict(r) for r in get_scenarios()]
 
     st.markdown("""
         <div class="hub-hero">
             <div class="hub-title">🕵️ DEDEKTİF VAKA ARŞİVİ</div>
             <div class="hub-subtitle">
-                Kolay, Orta ve Zor seviyelerden bir vaka seç, dedektif adını gir ve soruşturmaya başla.
+                Kaldığın yerden devam et veya vakayı sıfırdan tekrar başlat.
             </div>
         </div>
     """, unsafe_allow_html=True)
@@ -203,26 +398,21 @@ def show_home():
             if img_b64
             else "background: linear-gradient(135deg, #1b2230 0%, #2d2419 100%);"
         )
-        selected_cls = (
-            "case-card-selected"
-            if st.session_state.active_scenario_slug == sc["slug"]
-            else ""
-        )
-        hint_html = (
-            "<span style='font-size:11px; color:#f6e05e; font-weight:600;'>🔍 Seçmek için tıkla</span>"
+        status_html = (
+            "<span style='font-size:11px; color:#f6e05e; font-weight:600;'>▶ Hazır</span>"
             if sc["is_ready"]
             else "<span style='font-size:11px; color:#a0aec0;'>🔒 Yakında</span>"
         )
 
         with cols[idx]:
             st.markdown(f"""
-                <div class="case-card {selected_cls}">
-                    <a class="case-card-cover-link" href="?scenario_slug={sc['slug']}" target="_self" style="{cover_style}">
+                <div class="case-card">
+                    <div class="case-card-cover" style="{cover_style}">
                         <div class="case-card-overlay">
                             <span class="{_badge_for_level(sc['level'])}">{sc['level']}</span>
-                            {hint_html}
+                            {status_html}
                         </div>
-                    </a>
+                    </div>
                     <div class="case-card-body">
                         <div class="case-card-title">{sc['title']}</div>
                         <div class="case-card-desc">{sc['summary']}</div>
@@ -230,36 +420,16 @@ def show_home():
                 </div>
             """, unsafe_allow_html=True)
 
-    st.markdown("---")
-    selected_sc = next(
-        (s for s in scenarios if s["slug"] == st.session_state.active_scenario_slug),
-        scenarios[0] if scenarios else None,
-    )
-
-    if selected_sc:
-        st.caption(f"Seçili Vaka: **{selected_sc['title']}** ({selected_sc['level']})")
-
-    c_name, c_btn = st.columns([2.2, 1])
-    with c_name:
-        entered_name = st.text_input(
-            "Adınız",
-            value=st.session_state.player_name,
-            placeholder="Dedektif adını gir...",
-        )
-        st.session_state.player_name = entered_name.strip()
-
-    with c_btn:
-        st.write("")
-        st.write("")
-        can_start = bool(st.session_state.player_name) and bool(selected_sc and selected_sc["is_ready"])
-        if st.button("Oyunu Başlat", disabled=not can_start, use_container_width=True):
-            st.session_state.session_id = create_session(
-                st.session_state.player_name,
-                scenario_key=selected_sc["slug"],
-            )
-            st.session_state.page = "game"
-            st.query_params.clear()
-            st.rerun()
+            if sc["is_ready"]:
+                b_cont, b_restart = st.columns(2)
+                with b_cont:
+                    if st.button("Kaldığım Yerden Devam Et", key=f"cont_sc_{sc['slug']}", use_container_width=True):
+                        _open_scenario_for_user(user, sc["slug"], force_restart=False)
+                with b_restart:
+                    if st.button("Tekrar Başla", key=f"restart_sc_{sc['slug']}", use_container_width=True):
+                        _open_scenario_for_user(user, sc["slug"], force_restart=True)
+            else:
+                st.button("🔒 Yakında", key=f"locked_sc_{sc['slug']}", disabled=True, use_container_width=True)
 
 
 def show_game():
@@ -281,11 +451,14 @@ def show_end():
 
 
 # ── Router ────────────────────────────────────────────────────────────────────
-page = st.session_state.page
-
-if page == "home":
-    show_home()
-elif page == "game":
-    show_game()
-elif page == "end":
-    show_end()
+current_user = st.session_state.current_user
+if not current_user:
+    render_auth_screen()
+else:
+    page = st.session_state.page
+    if page == "home":
+        show_home(current_user)
+    elif page == "game":
+        show_game()
+    elif page == "end":
+        show_end()

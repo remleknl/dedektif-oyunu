@@ -19,7 +19,9 @@ def init_db(seed: bool = False) -> None:
     with get_connection() as conn:
         conn.executescript(SCHEMA.read_text(encoding="utf-8"))
         if seed:
-            conn.executescript(SEED.read_text(encoding="utf-8"))
+            existing_count = conn.execute("SELECT COUNT(*) FROM scenarios").fetchone()[0]
+            if existing_count == 0:
+                conn.executescript(SEED.read_text(encoding="utf-8"))
 
 
 # ── Senaryolar ────────────────────────────────────────────────────────────────
