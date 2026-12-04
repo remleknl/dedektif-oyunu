@@ -3,8 +3,8 @@ from pathlib import Path
 from typing import Optional
 
 DB_PATH = Path(__file__).parent.parent / "data" / "game.db"
-SCHEMA   = Path(__file__).parent / "schema.sql"
-SEED     = Path(__file__).parent / "seed.sql"
+SCHEMA  = Path(__file__).parent / "schema.sql"
+SEED    = Path(__file__).parent / "seed.sql"
 
 
 def get_connection() -> sqlite3.Connection:
@@ -22,11 +22,33 @@ def init_db(seed: bool = False) -> None:
             conn.executescript(SEED.read_text(encoding="utf-8"))
 
 
+# ── Senaryolar ────────────────────────────────────────────────────────────────
+
+def get_scenarios() -> list[sqlite3.Row]:
+    with get_connection() as conn:
+        return conn.execute("SELECT * FROM scenarios ORDER BY id").fetchall()
+
+
+def get_scenario_by_slug(slug: str) -> Optional[sqlite3.Row]:
+    with get_connection() as conn:
+        return conn.execute(
+            "SELECT * FROM scenarios WHERE slug = ?", (slug,)
+        ).fetchone()
+
+
 # ── Odalar ────────────────────────────────────────────────────────────────────
 
 def get_all_rooms() -> list[sqlite3.Row]:
     with get_connection() as conn:
         return conn.execute("SELECT * FROM rooms ORDER BY id").fetchall()
+
+
+def get_rooms_by_scenario(scenario_key: str) -> list[sqlite3.Row]:
+    with get_connection() as conn:
+        return conn.execute(
+            "SELECT * FROM rooms WHERE scenario_key = ? ORDER BY id",
+            (scenario_key,),
+        ).fetchall()
 
 
 def get_room(room_id: int) -> Optional[sqlite3.Row]:
@@ -50,8 +72,13 @@ def get_clue(clue_id: int) -> Optional[sqlite3.Row]:
 
 # ── Şüpheliler ────────────────────────────────────────────────────────────────
 
-def get_all_suspects() -> list[sqlite3.Row]:
+def get_all_suspects(scenario_key: Optional[str] = None) -> list[sqlite3.Row]:
     with get_connection() as conn:
+        if scenario_key:
+            return conn.execute(
+                "SELECT * FROM suspects WHERE scenario_key = ? ORDER BY id",
+                (scenario_key,),
+            ).fetchall()
         return conn.execute("SELECT * FROM suspects ORDER BY id").fetchall()
 
 
@@ -102,10 +129,11 @@ def get_contradiction(statement_id: int, clue_id: int) -> Optional[sqlite3.Row]:
 
 # ── Oyun Oturumu ──────────────────────────────────────────────────────────────
 
-def create_session(player_name: str) -> int:
+def create_session(player_name: str, scenario_key: str = "easy_karaca") -> int:
     with get_connection() as conn:
         cur = conn.execute(
-            "INSERT INTO game_sessions (player_name) VALUES (?)", (player_name,)
+            "INSERT INTO game_sessions (player_name, scenario_key) VALUES (?, ?)",
+            (player_name, scenario_key),
         )
         return cur.lastrowid
 
