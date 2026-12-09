@@ -1,3 +1,4 @@
+
 from textwrap import dedent
 import streamlit as st
 from db.db import init_db
@@ -72,7 +73,7 @@ def _fetch_caught_contradictions(session_id) -> list:
 # ── Sayfa yönlendirme ─────────────────────────────────────────────────────────
 def show_home():
     st.title("Dedektif Oyunu")
-    st.subheader("Kara Köşk Cinayeti")
+    st.subheader("Malikanedeki Son Tablo — Karaca Malikanesi")
     player_name = st.text_input("Adınız")
     if st.button("Oyunu Başlat", disabled=not player_name):
         from engine.session import start_game
@@ -100,7 +101,7 @@ def show_end():
     accused_suspect = _resolve_suspect_name(suspect_id)
 
     st.markdown(
-        "<h1 style='text-align: center;'>📋 Vaka Raporu ve Soruşturma Sonu</h1>",
+        "<h1 style='text-align: center;'>📋 Vaka Raporu — Malikanedeki Son Tablo</h1>",
         unsafe_allow_html=True,
     )
     st.divider()
@@ -108,30 +109,44 @@ def show_end():
     # 1. Kazanma / Kaybetme Ekranı
     if is_won:
         st.balloons()
-        st.success("🎉 **TEBRİKLER DEDEKTİF, DAVAYI ÇÖZDÜNÜZ!**")
+        st.success("🎉 **TEBRİKLER DEDEKTİF! GERÇEK KATİLİ YAKALADINIZ.**")
         st.markdown(
             dedent(
                 f"""
                 ### ⚖️ Adalet Yerini Buldu!
                 Suçladığınız kişi: **{accused_suspect}**
 
-                **Katil ve Vaka Özeti:**
-                **Lord Aldric Kara** cinayetinin sorumlusu **Dr. Numan Aslan** doğru şekilde tespit edildi.
-                Toplanan deliller ve yakalanan çelişkiler sayesinde dava başarıyla aydınlatıldı.
+                **Kurban:** Selim Karaca
+                **Gerçek Katil:** **Aylin Karaca**
+
+                **Olayın Gerçek Yüzü:**
+                Kasa şifresi yalnızca Selim Karaca ve kızı Aylin Karaca tarafından biliniyordu.
+                Babasının kendisini mirastan men edeceğini öğrenen **Aylin Karaca**, mutfaktaki
+                böcek ilacını kahveye karıştırarak **Selim Karaca**'yı zehirledi ve kasadaki
+                mektup parçasıyla ilgili izleri gizlemek istedi. Özel şoför ve bahçıvan
+                **Murat Çelik** ise cinayetten habersiz şekilde yalnızca tarihi zümrüt broşu
+                çalmak için odaya sızmıştı; kahya **Banu Tekin**'in ise cinayetle ilgisi
+                yoktur.
                 """
             )
         )
     else:
-        st.error("❌ **YANLIŞ SUÇLAMA! GERÇEK KATİL KAÇTI.**")
+        st.error("❌ **YANLIŞ SUÇLAMA! GERÇEK KATİL MALİKANEDEN KAÇTI.**")
         st.markdown(
             dedent(
                 f"""
                 ### 🌧️ Dava Başarısız Oldu
                 Suçladığınız kişi: **{accused_suspect}**
 
-                **Gerçek Katil ve Motiv:**
-                Bu senaryoda gerçek katil **Dr. Numan Aslan**'dır; cinayet kurbanı ise **Lord Aldric Kara**'dır.
-                Eksik veya hatalı suçlama nedeniyle gerçek fail kaçmayı başardı.
+                **Kurban:** Selim Karaca
+                **Gerçek Katil:** **Aylin Karaca**
+
+                **Gerçekte Ne Oldu?**
+                Babasının kendisini mirastan men edeceğini öğrenen **Aylin Karaca**, mutfaktaki
+                böcek ilacını kahveye karıştırarak **Selim Karaca**'yı zehirledi. **Murat Çelik**
+                cinayetten habersizce sadece hırsızlık için odaya girmiş, **Banu Tekin** ise
+                saat 23.00'te kahve servisi yaptığını ve koridorda sırılsıklam Murat'ı gördüğünü
+                ortaya koymuştu. Yanlış suçlama nedeniyle gerçek katil malikaneden kaçtı.
                 """
             )
         )
