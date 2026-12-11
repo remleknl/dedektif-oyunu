@@ -250,7 +250,7 @@ def render_auth_screen():
         with st.form("login_form", clear_on_submit=False):
             identifier = st.text_input("Kullanıcı Adı veya E-posta")
             password = st.text_input("Şifre", type="password")
-            submitted = st.form_submit_button("Giriş Yap", use_container_width=True)
+            submitted = st.form_submit_button("Giriş Yap", width="stretch")
 
         if submitted:
             with get_connection() as conn:
@@ -271,7 +271,7 @@ def render_auth_screen():
             reg_email = st.text_input("E-posta Adresi")
             reg_password = st.text_input("Şifre (en az 6 karakter)", type="password")
             reg_password_2 = st.text_input("Şifre Tekrar", type="password")
-            reg_submitted = st.form_submit_button("Profil Oluştur", use_container_width=True)
+            reg_submitted = st.form_submit_button("Profil Oluştur", width="stretch")
 
         if reg_submitted:
             if reg_password != reg_password_2:
@@ -288,7 +288,7 @@ def render_auth_screen():
         st.caption("1. Adım: Kayıtlı e-posta adresini girip 6 haneli doğrulama kodu oluştur.")
         reset_email = st.text_input("E-posta Adresin", key="reset_email_input")
 
-        if st.button("6 Haneli Doğrulama Kodu Gönder", use_container_width=True):
+        if st.button("6 Haneli Doğrulama Kodu Gönder", width="stretch"):
             with get_connection() as conn:
                 code, msg = create_reset_code(conn, reset_email)
             if code:
@@ -305,7 +305,7 @@ def render_auth_screen():
             code_input = st.text_input("6 Haneli Kod", max_chars=6)
             new_pw = st.text_input("Yeni Şifre (en az 6 karakter)", type="password")
             new_pw_2 = st.text_input("Yeni Şifre Tekrar", type="password")
-            confirm_btn = st.form_submit_button("Şifreyi Güncelle", use_container_width=True)
+            confirm_btn = st.form_submit_button("Şifreyi Güncelle", width="stretch")
 
         if confirm_btn:
             if new_pw != new_pw_2:
@@ -325,7 +325,7 @@ def _render_user_bar(user: dict):
     with c_info:
         st.caption(f"🕵️ Dedektif Profili: **{user['username']}**")
     with c_logout:
-        if st.button("Çıkış Yap", use_container_width=True):
+        if st.button("Çıkış Yap", width="stretch"):
             revoke_login_token(st.session_state.auth_token)
             st.session_state.auth_token = None
             st.session_state.current_user = None
@@ -485,7 +485,7 @@ def show_end():
     # 3. Yeniden oyna
     _, col_center, _ = st.columns([1, 2, 1])
     with col_center:
-        if st.button("🔄 Yeniden Oyna", use_container_width=True, type="primary"):
+        if st.button("🔄 Yeniden Oyna", width="stretch", type="primary"):
             st.session_state.session_id = None
             st.session_state.page = "home"
             st.session_state.game_tab = GAME_TABS[0]

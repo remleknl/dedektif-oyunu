@@ -33,7 +33,7 @@ def _render_cover(story: dict):
     if image_name:
         image_path = ASSETS_DIR / image_name
         if image_path.exists():
-            st.image(str(image_path), use_container_width=True)
+            st.image(str(image_path), width="stretch")
             return
 
     # Görsel henüz eklenmemişse yer tutucu kapak alanı
@@ -103,7 +103,7 @@ def render_start_screen(user_id: int) -> tuple[str | None, bool]:
                         "🔒 Yakında",
                         key=f"select_{story['slug']}",
                         disabled=True,
-                        use_container_width=True,
+                        width="stretch",
                     )
                     continue
 
@@ -111,7 +111,7 @@ def render_start_screen(user_id: int) -> tuple[str | None, bool]:
                 if st.button(
                     button_label,
                     key=f"select_{story['slug']}",
-                    use_container_width=True,
+                    width="stretch",
                     type="primary" if is_selected else "secondary",
                 ):
                     st.session_state.selected_story_id = story["slug"]
@@ -131,7 +131,7 @@ def render_start_screen(user_id: int) -> tuple[str | None, bool]:
 
     with col_start:
         start_label = "Oyunu Baştan Başlat" if selected_story["has_saved_progress"] else "Oyunu Başlat"
-        if st.button(start_label, type="primary", use_container_width=True):
+        if st.button(start_label, type="primary", width="stretch"):
             return selected_story["slug"], True
 
     with col_continue:
@@ -139,7 +139,7 @@ def render_start_screen(user_id: int) -> tuple[str | None, bool]:
             "Kaldığın Yerden Devam Et",
             disabled=not selected_story["has_saved_progress"],
             help="Bu vakada kayıtlı ilerlemen varsa aktifleşir.",
-            use_container_width=True,
+            width="stretch",
         ):
             return selected_story["slug"], False
 

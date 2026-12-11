@@ -302,19 +302,19 @@ def show_clue_investigation(clue: dict, room_name: str, session_id):
     st.write("")
     c1, c2, c3 = st.columns([1, 1.3, 1.4])
     with c1:
-        if st.button("❌ Kapat", use_container_width=True):
+        if st.button("❌ Kapat", width="stretch"):
             st.query_params.clear()
             st.rerun()
 
     with c2:
-        if st.button("💼 Çantaya Koy", use_container_width=True):
+        if st.button("💼 Çantaya Koy", width="stretch"):
             _persist_clue_collection(session_id, clue["id"])
             st.toast(f"'{clue['name']}' çantana kaldırıldı!", icon="💼")
             st.query_params.clear()
             st.rerun()
 
     with c3:
-        if st.button("👥 Şüpheliye Sor", use_container_width=True):
+        if st.button("👥 Şüpheliye Sor", width="stretch"):
             _persist_clue_collection(session_id, clue["id"])
             st.session_state.active_suspect_clue = clue
             st.session_state.goto_tab = "🗣️ Sorgu Odası"
@@ -328,7 +328,7 @@ def render_sidebar(scenario: dict, rooms: list[dict], current_room: dict, collec
     st.sidebar.markdown('<div class="sidebar-title">💼 DEDEKTİF ÇANTASI</div>', unsafe_allow_html=True)
     st.sidebar.caption(f"📁 **Vaka:** {scenario['title']} ({scenario['level']})")
 
-    if st.sidebar.button("⬅️ Ana Menüye Dön", use_container_width=True):
+    if st.sidebar.button("⬅️ Ana Menüye Dön", width="stretch"):
         st.session_state.page = "home"
         st.session_state.session_id = None
         st.query_params.clear()

@@ -102,7 +102,7 @@ def show_accusation():
                         etiket,
                         key=f"sec_{suspect['id']}",
                         type=tur,
-                        use_container_width=True,
+                        width="stretch",
                     ):
                         st.session_state.accused_suspect_id = suspect["id"]
                         st.rerun()

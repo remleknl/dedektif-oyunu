@@ -142,7 +142,7 @@ def render_suspect_view(session_id: int, scenario_key: str | None = None):
         with c_info:
             st.info(f"🎯 **Sorgu Masasındaki Kanıt:** {active_clue['name']} — Aşağıdaki ifadelerle yüzleştirmek için hazır seçili.")
         with c_clear:
-            if st.button("Masadan Kaldır", use_container_width=True):
+            if st.button("Masadan Kaldır", width="stretch"):
                 st.session_state.active_suspect_clue = None
                 st.rerun()
 
@@ -261,7 +261,7 @@ def render_suspect_view(session_id: int, scenario_key: str | None = None):
                         key=f"clue_select_{stmt_id}",
                     )
 
-                    if st.button("⚡ Yüzleştir!", key=f"confront_btn_{stmt_id}", use_container_width=True):
+                    if st.button("⚡ Yüzleştir!", key=f"confront_btn_{stmt_id}", width="stretch"):
                         interrogation.interrogate(session_id, selected_suspect["id"], stmt_id)
                         result = contradiction.confront(session_id, stmt_id, chosen_clue_id)
 
