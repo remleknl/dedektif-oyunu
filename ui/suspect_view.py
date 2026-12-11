@@ -121,7 +121,7 @@ def apply_suspect_theme():
     """, unsafe_allow_html=True)
 
 
-def render_suspect_view(session_id: int):
+def render_suspect_view(session_id: int, scenario_key: str | None = None):
     """Şüpheli listesi, sorgulama ve çelişki yakalama ekranı (K6)."""
     apply_suspect_theme()
 
@@ -145,7 +145,7 @@ def render_suspect_view(session_id: int):
                 st.rerun()
 
     # 1. Şüphelileri getir (sqlite3.Row -> dict dönüşümü güvenli erişim sağlar)
-    raw_suspects = interrogation.get_suspects()
+    raw_suspects = interrogation.get_suspects(scenario_key)
     suspects = [dict(s) for s in raw_suspects]
 
     if not suspects:

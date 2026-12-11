@@ -53,6 +53,15 @@ def show_accusation():
         st.warning("Aktif bir oyun oturumu yok. Önce oyunu başlatın.")
         return
 
+    # Biten bir oyunda ikinci kez suçlama yapılmasın (sonucun üzerine yazılırdı).
+    oturum = db.get_session(session_id)
+    if oturum is None:
+        st.warning("Oyun oturumu bulunamadı.")
+        return
+    if oturum["status"] != "active":
+        st.info("Bu vaka için suçlama zaten yapıldı.")
+        return
+
     # Seçili şüphelinin id'sini tutmak için session_state'te yer aç.
     if "accused_suspect_id" not in st.session_state:
         st.session_state.accused_suspect_id = None
@@ -60,8 +69,8 @@ def show_accusation():
     st.title("Suçlama")
     st.write("Katilin kim olduğunu düşünüyorsun? Bir şüpheli seç ve suçla.")
 
-    # Tüm şüphelileri veritabanından çek.
-    suspects = db.get_all_suspects()
+    # Oturumun senaryosundaki şüphelileri veritabanından çek.
+    suspects = db.get_all_suspects(oturum["scenario_key"])
     if not suspects:
         st.warning("Veritabanında şüpheli bulunamadı.")
         return
