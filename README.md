@@ -9,6 +9,16 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
+## Testler
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+Testler her seferinde geçici bir veritabanı kullanır; `data/game.db` dosyasına dokunmaz.
+PR açmadan önce testlerin geçtiğinden emin olun.
+
 ## Geliştirici Branch Kuralları
 
 | Dal | Amaç |
