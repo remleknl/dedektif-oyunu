@@ -14,10 +14,30 @@ def get_connection() -> sqlite3.Connection:
     return conn
 
 
+# schema.sql her değiştiğinde bir artırın. Eski sürümdeki yerel veritabanı
+# (data/game.db) bir sonraki açılışta silinip yeniden oluşturulur; aksi halde
+# CREATE TABLE IF NOT EXISTS yeni sütunları eklemez ve seed adımı çöker.
+SCHEMA_VERSION = 2
+
+
+def _drop_all_tables(conn: sqlite3.Connection) -> None:
+    conn.execute("PRAGMA foreign_keys = OFF")
+    tables = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+    ).fetchall()
+    for row in tables:
+        conn.execute(f'DROP TABLE IF EXISTS "{row["name"]}"')
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = ON")
+
+
 def init_db(seed: bool = False) -> None:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with get_connection() as conn:
+        if conn.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
+            _drop_all_tables(conn)
         conn.executescript(SCHEMA.read_text(encoding="utf-8"))
+        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         if seed:
             existing_count = conn.execute("SELECT COUNT(*) FROM scenarios").fetchone()[0]
             if existing_count == 0:

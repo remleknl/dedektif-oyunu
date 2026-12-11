@@ -1,7 +1,7 @@
 import hashlib
 import hmac
 import os
-import random
+import secrets
 import sqlite3
 from datetime import datetime, timedelta
 
@@ -78,7 +78,7 @@ def create_reset_code(conn: sqlite3.Connection, email: str, ttl_minutes: int = 1
     if not user:
         return None, "Bu e-posta adresiyle kayıtlı bir profil bulunamadı."
 
-    code = f"{random.randint(0, 999999):06d}"
+    code = f"{secrets.randbelow(1_000_000):06d}"
     expires_at = (datetime.utcnow() + timedelta(minutes=ttl_minutes)).strftime("%Y-%m-%d %H:%M:%S")
 
     conn.execute(
@@ -185,3 +185,36 @@ def restart_user_session(
     )
     conn.commit()
     return int(cursor.lastrowid)
+
+
+# ── Giriş jetonları ───────────────────────────────────────────────────────────
+# Büyüteç bağlantıları (?clue_id=...) tam sayfa yenilemesi yapar ve Streamlit
+# session_state'i sıfırlanır. Kullanıcıyı geri yüklemek için bağlantıya tahmin
+# edilemez bir jeton eklenir; jeton yalnızca sunucu belleğinde tutulur.
+# Sunucu yeniden başlarsa jetonlar geçersiz olur ve kullanıcı tekrar giriş yapar.
+_LOGIN_TOKENS: dict[str, int] = {}
+
+
+def issue_login_token(user_id: int) -> str:
+    token = secrets.token_urlsafe(24)
+    _LOGIN_TOKENS[token] = int(user_id)
+    return token
+
+
+def resolve_login_token(conn: sqlite3.Connection, token: str | None) -> dict | None:
+    if not token:
+        return None
+    user_id = _LOGIN_TOKENS.get(token)
+    if user_id is None:
+        return None
+    row = conn.execute(
+        "SELECT id, username, email FROM users WHERE id = ?", (user_id,)
+    ).fetchone()
+    if not row:
+        return None
+    return {"id": row["id"], "username": row["username"], "email": row["email"]}
+
+
+def revoke_login_token(token: str | None) -> None:
+    if token:
+        _LOGIN_TOKENS.pop(token, None)

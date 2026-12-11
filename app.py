@@ -7,10 +7,13 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from db.auth import (
     create_reset_code,
     get_or_create_user_session,
+    issue_login_token,
     login_user,
     register_user,
     reset_password_with_code,
+    resolve_login_token,
     restart_user_session,
+    revoke_login_token,
 )
 from db.db import get_clue, get_connection, get_room, get_scenarios, init_db
 from ui.room_view import get_cached_base64_file, render_room_view
@@ -133,49 +136,6 @@ def apply_hub_theme():
     """, unsafe_allow_html=True)
 
 
-def _restore_user_from_db(uid_value: str | None = None) -> dict | None:
-    """Tam sayfa yenilemesinde kullanıcıyı uid veya en son oturum üzerinden geri yükler."""
-    with get_connection() as conn:
-        if uid_value:
-            try:
-                row = conn.execute(
-                    "SELECT id, username, email FROM users WHERE id = ?",
-                    (int(uid_value),),
-                ).fetchone()
-                if row:
-                    return {"id": row["id"], "username": row["username"], "email": row["email"]}
-            except (TypeError, ValueError):
-                pass
-
-        last_row = conn.execute(
-            """
-            SELECT u.id, u.username, u.email
-            FROM game_sessions gs
-            JOIN users u ON u.id = gs.user_id
-            WHERE gs.user_id IS NOT NULL
-            ORDER BY gs.id DESC
-            LIMIT 1
-            """
-        ).fetchone()
-        if last_row:
-            return {
-                "id": last_row["id"],
-                "username": last_row["username"],
-                "email": last_row["email"],
-            }
-
-        single_user = conn.execute(
-            "SELECT id, username, email FROM users ORDER BY id DESC LIMIT 1"
-        ).fetchone()
-        if single_user:
-            return {
-                "id": single_user["id"],
-                "username": single_user["username"],
-                "email": single_user["email"],
-            }
-    return None
-
-
 # ── Session state başlangıç değerleri ─────────────────────────────────────────
 if "session_id" not in st.session_state:
     st.session_state.session_id = None
@@ -192,15 +152,18 @@ if "player_name" not in st.session_state:
 if "current_user" not in st.session_state:
     st.session_state.current_user = None
 
-if "logged_out_explicitly" not in st.session_state:
-    st.session_state.logged_out_explicitly = False
+if "auth_token" not in st.session_state:
+    st.session_state.auth_token = None
 
-# Tam sayfa yenilemesinde kullanıcıyı geri yükle (bilinçli çıkış yapılmadıysa)
-if not st.session_state.current_user and not st.session_state.logged_out_explicitly:
-    restored = _restore_user_from_db(st.query_params.get("uid"))
+# Büyüteç bağlantısıyla tam sayfa yenilemesi olduysa kullanıcıyı jetondan geri yükle
+if not st.session_state.current_user:
+    url_token = st.query_params.get("t")
+    with get_connection() as conn:
+        restored = resolve_login_token(conn, url_token)
     if restored:
         st.session_state.current_user = restored
         st.session_state.player_name = restored["username"]
+        st.session_state.auth_token = url_token
 
 # Büyüteçten (?clue_id=...) tam sayfa yenilemesiyle gelindiyse oyun ekranına geri dön
 raw_clue_id = st.query_params.get("clue_id")
@@ -295,7 +258,7 @@ def render_auth_screen():
                 st.session_state.current_user = user
                 st.session_state.player_name = user["username"]
                 st.session_state.active_scenario_slug = None
-                st.session_state.logged_out_explicitly = False
+                st.session_state.auth_token = issue_login_token(user["id"])
                 st.session_state.page = "home"
                 st.rerun()
             else:
@@ -362,11 +325,12 @@ def _render_user_bar(user: dict):
         st.caption(f"🕵️ Dedektif Profili: **{user['username']}**")
     with c_logout:
         if st.button("Çıkış Yap", use_container_width=True):
+            revoke_login_token(st.session_state.auth_token)
+            st.session_state.auth_token = None
             st.session_state.current_user = None
             st.session_state.session_id = None
             st.session_state.active_scenario_slug = None
             st.session_state.player_name = ""
-            st.session_state.logged_out_explicitly = True
             st.session_state.page = "home"
             st.query_params.clear()
             st.rerun()

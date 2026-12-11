@@ -1,9 +1,12 @@
 import sqlite3
+from typing import Optional
 from db import db
 
 
-def get_rooms() -> list[sqlite3.Row]:
-    """Tüm odaları döner."""
+def get_rooms(scenario_key: Optional[str] = None) -> list[sqlite3.Row]:
+    """Odaları döner; scenario_key verilirse yalnızca o senaryonunkileri."""
+    if scenario_key:
+        return db.get_rooms_by_scenario(scenario_key)
     return db.get_all_rooms()
 
 

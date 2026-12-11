@@ -416,6 +416,10 @@ def render_interactive_scene(bg_image_name: str, clues: list[dict], collected_id
         else "background-color: #1a202c;"
     )
 
+    # Tam sayfa yenilemesinden sonra girişin korunması için jeton bağlantıya eklenir
+    token = st.session_state.get("auth_token")
+    token_param = f"&t={token}" if token else ""
+
     markers_html = ""
     for clue in clues:
         is_col = int(clue["id"]) in collected_ids
@@ -425,7 +429,7 @@ def render_interactive_scene(bg_image_name: str, clues: list[dict], collected_id
 
         markers_html += f"""
         <a class="hotspot-anchor {status_class}" 
-           href="?clue_id={clue['id']}" 
+           href="?clue_id={clue['id']}{token_param}" 
            target="_self"
            style="top: {clue['pos_top']}%; left: {clue['pos_left']}%;" 
            title="{tooltip}">

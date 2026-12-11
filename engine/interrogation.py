@@ -1,10 +1,11 @@
 import sqlite3
+from typing import Optional
 from db import db
 
 
-def get_suspects() -> list[sqlite3.Row]:
-    """Tüm şüphelileri döner."""
-    return db.get_all_suspects()
+def get_suspects(scenario_key: Optional[str] = None) -> list[sqlite3.Row]:
+    """Şüphelileri döner; scenario_key verilirse yalnızca o senaryonunkileri."""
+    return db.get_all_suspects(scenario_key)
 
 
 def get_available_statements(session_id: int, suspect_id: int) -> list[sqlite3.Row]:
