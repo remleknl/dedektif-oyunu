@@ -15,8 +15,9 @@ from db.auth import (
     restart_user_session,
     revoke_login_token,
 )
-from db.db import get_clue, get_connection, get_room, get_scenarios, init_db
-from ui.room_view import get_cached_base64_file, render_room_view
+from db.db import get_clue, get_connection, get_room, init_db
+from ui.room_view import render_room_view
+from ui.start_view import render_start_screen
 
 st.set_page_config(page_title="Dedektif Oyunu", page_icon="🕵️", layout="wide")
 
@@ -188,14 +189,6 @@ if raw_clue_id:
         pass
 
 
-def _badge_for_level(level: str) -> str:
-    return {
-        "KOLAY": "badge-easy",
-        "ORTA": "badge-medium",
-        "ZOR": "badge-hard",
-    }.get(level, "badge-easy")
-
-
 def _open_scenario_for_user(user: dict, scenario_slug: str, force_restart: bool = False):
     with get_connection() as conn:
         if force_restart:
@@ -341,9 +334,6 @@ def show_home(user: dict):
     apply_hub_theme()
     _render_user_bar(user)
 
-    assets_dir = os.path.join(os.path.dirname(__file__), "assets")
-    scenarios = [dict(r) for r in get_scenarios()]
-
     st.markdown("""
         <div class="hub-hero">
             <div class="hub-title">🕵️ DEDEKTİF VAKA ARŞİVİ</div>
@@ -353,47 +343,9 @@ def show_home(user: dict):
         </div>
     """, unsafe_allow_html=True)
 
-    cols = st.columns(3, gap="large")
-    for idx, sc in enumerate(scenarios[:3]):
-        img_path = os.path.join(assets_dir, sc.get("cover_image") or "")
-        img_b64 = get_cached_base64_file(img_path)
-        cover_style = (
-            f"background-image: url('data:image/jpeg;base64,{img_b64}');"
-            if img_b64
-            else "background: linear-gradient(135deg, #1b2230 0%, #2d2419 100%);"
-        )
-        status_html = (
-            "<span style='font-size:11px; color:#f6e05e; font-weight:600;'>▶ Hazır</span>"
-            if sc["is_ready"]
-            else "<span style='font-size:11px; color:#a0aec0;'>🔒 Yakında</span>"
-        )
-
-        with cols[idx]:
-            st.markdown(f"""
-                <div class="case-card">
-                    <div class="case-card-cover" style="{cover_style}">
-                        <div class="case-card-overlay">
-                            <span class="{_badge_for_level(sc['level'])}">{sc['level']}</span>
-                            {status_html}
-                        </div>
-                    </div>
-                    <div class="case-card-body">
-                        <div class="case-card-title">{sc['title']}</div>
-                        <div class="case-card-desc">{sc['summary']}</div>
-                    </div>
-                </div>
-            """, unsafe_allow_html=True)
-
-            if sc["is_ready"]:
-                b_cont, b_restart = st.columns(2)
-                with b_cont:
-                    if st.button("Kaldığım Yerden Devam Et", key=f"cont_sc_{sc['slug']}", use_container_width=True):
-                        _open_scenario_for_user(user, sc["slug"], force_restart=False)
-                with b_restart:
-                    if st.button("Tekrar Başla", key=f"restart_sc_{sc['slug']}", use_container_width=True):
-                        _open_scenario_for_user(user, sc["slug"], force_restart=True)
-            else:
-                st.button("🔒 Yakında", key=f"locked_sc_{sc['slug']}", disabled=True, use_container_width=True)
+    scenario_slug, force_restart = render_start_screen(int(user["id"]))
+    if scenario_slug:
+        _open_scenario_for_user(user, scenario_slug, force_restart=force_restart)
 
 
 def show_game():

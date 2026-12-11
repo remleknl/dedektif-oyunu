@@ -1,46 +1,35 @@
+import sys
 from pathlib import Path
+
 import streamlit as st
 
 # Proje kök klasörü (ui/start_view.py -> iki üst klasör dedektif-oyunu olur)
 BASE_DIR = Path(__file__).resolve().parent.parent
 ASSETS_DIR = BASE_DIR / "assets"
 
-# Hikaye adları, açıklamalar ve görseller netleştikçe sadece burayı güncellemen yeterli.
-# cover_image kısmına örneğin "assets/vaka1.png" yazabilirsin; dosya yoksa otomatik kapak kutusu görünür.
-STORIES = [
-    {
-        "id": "story_1",
-        "title": "1. Hikaye (Taslak)",
-        "subtitle": "Gizem Dosyası #01",
-        "description": "Hikaye özeti daha sonra eklenecek. Şimdilik üç kart düzenini test etmek için yer tutucu metin.",
-        "cover_image": None,  # Örn: "assets/story_1.png"
-        "has_saved_progress": False,  # İleride kayıtlı ilerleme kontrolüne bağlanabilir
-    },
-    {
-        "id": "story_2",
-        "title": "2. Hikaye (Taslak)",
-        "subtitle": "Gizem Dosyası #02",
-        "description": "İkinci senaryo açıklaması buraya gelecek. Kapak görseli eklendiğinde kartta otomatik görünür.",
-        "cover_image": None,  # Örn: "assets/story_2.png"
-        "has_saved_progress": False,
-    },
-    {
-        "id": "story_3",
-        "title": "3. Hikaye (Taslak)",
-        "subtitle": "Gizem Dosyası #03",
-        "description": "Üçüncü senaryo açıklaması buraya gelecek. Kart yapısını ve buton akışını buradan inceleyebilirsin.",
-        "cover_image": None,  # Örn: "assets/story_3.png"
-        "has_saved_progress": False,
-    },
-]
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from db.auth import has_active_session
+from db.db import get_connection, get_scenarios
+
+# Hikayeler artık veritabanındaki `scenarios` tablosundan okunur (db/seed.sql).
+# Yeni vaka eklemek için seed.sql'e satır ekleyip is_ready = 1 yapman yeterli;
+# cover_image assets/ klasöründe yoksa otomatik kapak kutusu görünür.
+
+LEVEL_BADGES = {
+    "KOLAY": "🟢 KOLAY",
+    "ORTA": "🟠 ORTA",
+    "ZOR": "🔴 ZOR",
+}
 
 
 def _render_cover(story: dict):
     """Görsel varsa kapak resmini gösterir, yoksa şık bir yer tutucu kapak alanı çizer."""
-    image_rel_path = story.get("cover_image")
+    image_name = story.get("cover_image")
 
-    if image_rel_path:
-        image_path = BASE_DIR / image_rel_path
+    if image_name:
+        image_path = ASSETS_DIR / image_name
         if image_path.exists():
             st.image(str(image_path), use_container_width=True)
             return
@@ -65,77 +54,101 @@ def _render_cover(story: dict):
     )
 
 
-def render_start_screen():
-    """Başlatma ekranını çizer ve oyuncu seçerse (player_name, story_id) döndürür."""
-    if "selected_story_id" not in st.session_state:
-        st.session_state.selected_story_id = STORIES[0]["id"]
+def _load_stories(user_id: int) -> list[dict]:
+    """Senaryoları okur ve her birine kullanıcının kayıtlı ilerlemesi olup olmadığını ekler."""
+    stories = [dict(row) for row in get_scenarios()]
+    with get_connection() as conn:
+        for story in stories:
+            story["has_saved_progress"] = has_active_session(conn, user_id, story["slug"])
+    return stories
 
-    st.title("Dedektif Oyunu")
-    st.caption("Başlamak istediğin hikayeyi seç ve oyuncu adını gir.")
 
-    player_name = st.text_input(
-        "Dedektif / Oyuncu Adı",
-        placeholder="Adını yaz...",
-        key="start_player_name",
-    )
+def render_start_screen(user_id: int) -> tuple[str | None, bool]:
+    """
+    Vaka seçim ekranını çizer.
 
-    st.markdown("### Hikayeler")
+    Oyuncu bir butona basarsa (scenario_slug, force_restart) döner:
+      - "Oyunu Başlat"             → (slug, True)   vakayı sıfırdan başlatır
+      - "Kaldığın Yerden Devam Et" → (slug, False)  kayıtlı oturuma döner
+    Hiçbir şey seçilmediyse (None, False) döner.
+    """
+    stories = _load_stories(user_id)
+    if not stories:
+        st.warning("Veritabanında kayıtlı vaka bulunamadı.")
+        return None, False
+
+    ready_slugs = [s["slug"] for s in stories if s["is_ready"]]
+    if st.session_state.get("selected_story_id") not in ready_slugs:
+        st.session_state.selected_story_id = ready_slugs[0] if ready_slugs else None
+
+    st.caption("Başlamak istediğin vakayı seç.")
+    st.markdown("### Vakalar")
     cols = st.columns(3)
 
-    for col, story in zip(cols, STORIES):
-        is_selected = st.session_state.selected_story_id == story["id"]
+    for col, story in zip(cols, stories[:3]):
+        is_selected = st.session_state.selected_story_id == story["slug"]
         with col:
             with st.container(border=True):
-                st.caption(story["subtitle"])
+                st.caption(LEVEL_BADGES.get(story["level"], story["level"]))
                 _render_cover(story)
                 st.subheader(story["title"])
-                st.write(story["description"])
+                st.write(story["summary"])
+                if story["has_saved_progress"]:
+                    st.caption("💾 Kayıtlı ilerleme var")
 
-                button_label = "Seçildi ✓" if is_selected else "Hikayeyi Seç"
+                if not story["is_ready"]:
+                    st.button(
+                        "🔒 Yakında",
+                        key=f"select_{story['slug']}",
+                        disabled=True,
+                        use_container_width=True,
+                    )
+                    continue
+
+                button_label = "Seçildi ✓" if is_selected else "Vakayı Seç"
                 if st.button(
                     button_label,
-                    key=f"select_{story['id']}",
+                    key=f"select_{story['slug']}",
                     use_container_width=True,
                     type="primary" if is_selected else "secondary",
                 ):
-                    st.session_state.selected_story_id = story["id"]
+                    st.session_state.selected_story_id = story["slug"]
                     st.rerun()
 
     selected_story = next(
-        (s for s in STORIES if s["id"] == st.session_state.selected_story_id),
-        STORIES[0],
+        (s for s in stories if s["slug"] == st.session_state.selected_story_id),
+        None,
     )
+    if selected_story is None:
+        return None, False
 
     st.divider()
-    st.write(f"**Seçili Hikaye:** {selected_story['title']}")
+    st.write(f"**Seçili Vaka:** {selected_story['title']}")
 
     col_start, col_continue = st.columns([1, 1])
 
     with col_start:
-        if st.button(
-            "Oyunu Başlat",
-            type="primary",
-            disabled=not player_name.strip(),
-            use_container_width=True,
-        ):
-            st.session_state["selected_story"] = selected_story["id"]
-            return player_name.strip(), selected_story["id"]
+        start_label = "Oyunu Baştan Başlat" if selected_story["has_saved_progress"] else "Oyunu Başlat"
+        if st.button(start_label, type="primary", use_container_width=True):
+            return selected_story["slug"], True
 
     with col_continue:
         if st.button(
             "Kaldığın Yerden Devam Et",
-            disabled=(not player_name.strip()) or (not selected_story.get("has_saved_progress", False)),
-            help="Kayıtlı ilerleme sistemi bağlandığında aktifleşecek.",
+            disabled=not selected_story["has_saved_progress"],
+            help="Bu vakada kayıtlı ilerlemen varsa aktifleşir.",
             use_container_width=True,
         ):
-            st.session_state["selected_story"] = selected_story["id"]
-            return player_name.strip(), selected_story["id"]
+            return selected_story["slug"], False
 
-    return None, None
+    return None, False
 
 
 if __name__ == "__main__":
+    from db.db import init_db
+
     st.set_page_config(page_title="Başlatma Ekranı - Önizleme", layout="wide")
-    name, chosen_story = render_start_screen()
-    if name and chosen_story:
-        st.success(f"Başlatılıyor -> Oyuncu: {name} | Hikaye: {chosen_story}")
+    init_db(seed=True)
+    chosen_story, restart = render_start_screen(user_id=0)
+    if chosen_story:
+        st.success(f"Başlatılıyor -> Vaka: {chosen_story} | Sıfırdan: {restart}")

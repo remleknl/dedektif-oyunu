@@ -218,3 +218,16 @@ def resolve_login_token(conn: sqlite3.Connection, token: str | None) -> dict | N
 def revoke_login_token(token: str | None) -> None:
     if token:
         _LOGIN_TOKENS.pop(token, None)
+
+
+def has_active_session(conn: sqlite3.Connection, user_id: int, scenario_key: str) -> bool:
+    """Kullanıcının bu senaryoda devam edebileceği aktif bir oturumu var mı?"""
+    row = conn.execute(
+        """
+        SELECT 1 FROM game_sessions
+        WHERE user_id = ? AND scenario_key = ? AND status = 'active'
+        LIMIT 1
+        """,
+        (user_id, scenario_key),
+    ).fetchone()
+    return row is not None
