@@ -1,5 +1,7 @@
 import os
 import sys
+from textwrap import dedent
+
 import streamlit as st
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
@@ -15,9 +17,14 @@ from db.auth import (
     restart_user_session,
     revoke_login_token,
 )
-from db.db import get_clue, get_connection, get_room, init_db
+from db.db import get_clue, get_connection, get_room, get_session, get_suspect, init_db
+from engine.clue_engine import get_collected_clues
+from engine.contradiction import get_caught_contradictions
+from ui.accusation_view import show_accusation
+from ui.notebook import render_notebook
 from ui.room_view import render_room_view
 from ui.start_view import render_start_screen
+from ui.suspect_view import render_suspect_view
 
 st.set_page_config(page_title="Dedektif Oyunu", page_icon="🕵️", layout="wide")
 
@@ -176,6 +183,7 @@ if raw_clue_id:
             if room_row:
                 st.session_state.active_scenario_slug = room_row["scenario_key"]
                 st.session_state.page = "game"
+                st.session_state.goto_tab = "🔎 Olay Yeri"
                 if st.session_state.current_user and not st.session_state.session_id:
                     with get_connection() as conn:
                         sid, _ = get_or_create_user_session(
@@ -348,22 +356,141 @@ def show_home(user: dict):
         _open_scenario_for_user(user, scenario_slug, force_restart=force_restart)
 
 
+GAME_TABS = ["🔎 Olay Yeri", "🗣️ Sorgu Odası", "📓 Not Defteri", "⚖️ Suçlama"]
+
+
 def show_game():
-    # TODO: K6 (ui/suspect_view.py) hazır olunca sorgu ekranı bağlantısı eklenecek
-    render_room_view(
-        session_id=st.session_state.session_id,
-        scenario_id=st.session_state.active_scenario_slug or "easy_karaca",
+    session_id = st.session_state.session_id
+    scenario_slug = st.session_state.active_scenario_slug or "easy_karaca"
+
+    # Başka bir ekran (ör. delil penceresindeki "Şüpheliye Sor") sekme değiştirmek
+    # isterse goto_tab'i ayarlar; widget oluşturulmadan önce uygulanmalı.
+    pending_tab = st.session_state.pop("goto_tab", None)
+    if pending_tab in GAME_TABS:
+        st.session_state.game_tab = pending_tab
+    if st.session_state.get("game_tab") not in GAME_TABS:
+        st.session_state.game_tab = GAME_TABS[0]
+
+    tab = st.radio(
+        "Bölüm",
+        GAME_TABS,
+        key="game_tab",
+        horizontal=True,
+        label_visibility="collapsed",
     )
+
+    if tab == "🔎 Olay Yeri":
+        render_room_view(session_id=session_id, scenario_id=scenario_slug)
+    elif tab == "🗣️ Sorgu Odası":
+        render_suspect_view(session_id, scenario_key=scenario_slug)
+    elif tab == "📓 Not Defteri":
+        render_notebook(session_id)
+    else:
+        show_accusation()
+
+
+# Senaryoya özel kapanış metinleri. Katilin adı her zaman veritabanından
+# (suspects.is_killer) okunur; burada yalnızca olayın anlatımı durur.
+SCENARIO_EPILOGUES = {
+    "easy_karaca": dedent(
+        """
+        **Kurban:** Selim Karaca
+
+        **Olayın Gerçek Yüzü:**
+        Mutfak çizelgesine göre saat 23.00'te çalışma odasına kahve servisi yapıldı.
+        Gece servisinden sorumlu **Banu Tekin**, kilerdeki zirai böcek zehrini bu kahveye
+        karıştırdı ve boşalttığı şişeyi kiler dolabının arkasına sakladı. Fincandaki acı
+        badem kokusu zehrin kahveye sonradan katıldığını gösteriyordu.
+
+        Şoför **Murat Çelik** o gece balkon kapısından gizlice içeri girmişti ve bunu
+        sakladı; ancak cinayetle bir ilgisi yoktu. **Aylin Karaca** ise babasının
+        yırtılmış mektubu yüzünden şüphe çekse de masumdu.
+        """
+    ),
+}
+
+
+def _killer_name(scenario_key: str) -> str:
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT name FROM suspects WHERE scenario_key = ? AND is_killer = 1 LIMIT 1",
+            (scenario_key,),
+        ).fetchone()
+    return row["name"] if row else "Bilinmiyor"
 
 
 def show_end():
-    # TODO: K7 kazanma/kaybetme ekranını buraya ekler
-    st.info("Oyun sonu ekranı henüz hazır değil.")
-    if st.button("Yeniden Oyna"):
-        st.session_state.page = "home"
-        st.session_state.session_id = None
-        st.query_params.clear()
-        st.rerun()
+    session_id = st.session_state.get("session_id")
+    session_row = get_session(session_id) if session_id else None
+
+    if session_row is None or session_row["status"] == "active":
+        st.info("Bu vaka henüz sonuçlanmadı.")
+        if st.button("Vakaya Dön"):
+            st.session_state.page = "game" if session_row else "home"
+            st.rerun()
+        return
+
+    scenario_key = session_row["scenario_key"]
+    is_won = session_row["status"] == "won"
+    accused = get_suspect(session_row["accusation_suspect_id"]) if session_row["accusation_suspect_id"] else None
+    accused_name = accused["name"] if accused else "Bilinmiyor"
+    killer_name = _killer_name(scenario_key)
+
+    st.markdown(
+        "<h1 style='text-align: center;'>📋 Vaka Raporu</h1>",
+        unsafe_allow_html=True,
+    )
+    st.divider()
+
+    # 1. Kazanma / Kaybetme
+    if is_won:
+        st.balloons()
+        st.success("🎉 **TEBRİKLER DEDEKTİF! GERÇEK KATİLİ YAKALADINIZ.**")
+        st.markdown("### ⚖️ Adalet Yerini Buldu!")
+    else:
+        st.error("❌ **YANLIŞ SUÇLAMA! GERÇEK KATİL MALİKANEDEN KAÇTI.**")
+        st.markdown("### 🌧️ Dava Başarısız Oldu")
+
+    st.markdown(f"Suçladığınız kişi: **{accused_name}**  \nGerçek katil: **{killer_name}**")
+    epilogue = SCENARIO_EPILOGUES.get(scenario_key)
+    if epilogue:
+        st.markdown(epilogue)
+
+    st.write("")
+    st.subheader("📊 Soruşturma Özeti")
+
+    # 2. Toplanan ipuçları ve yakalanan çelişkiler
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.markdown("#### 🔍 Toplanan Deliller")
+        collected_clues = get_collected_clues(session_id)
+        if collected_clues:
+            for clue in collected_clues:
+                st.markdown(f"- **{clue['name']}:** *{clue['description']}*")
+        else:
+            st.info("Hiç ipucu toplanmadı.")
+
+    with col2:
+        st.markdown("#### ⚡ Yakalanan Çelişkiler")
+        contradictions = get_caught_contradictions(session_id)
+        if contradictions:
+            for item in contradictions:
+                st.markdown(f"- ⚠️ {item['explanation']}")
+        else:
+            st.warning("Hiçbir çelişki yakalanmadı.")
+
+    st.divider()
+
+    # 3. Yeniden oyna
+    _, col_center, _ = st.columns([1, 2, 1])
+    with col_center:
+        if st.button("🔄 Yeniden Oyna", use_container_width=True, type="primary"):
+            st.session_state.session_id = None
+            st.session_state.page = "home"
+            st.session_state.game_tab = GAME_TABS[0]
+            st.query_params.clear()
+            st.rerun()
 
 
 # ── Router ────────────────────────────────────────────────────────────────────

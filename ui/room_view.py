@@ -317,6 +317,7 @@ def show_clue_investigation(clue: dict, room_name: str, session_id):
         if st.button("👥 Şüpheliye Sor", use_container_width=True):
             _persist_clue_collection(session_id, clue["id"])
             st.session_state.active_suspect_clue = clue
+            st.session_state.goto_tab = "🗣️ Sorgu Odası"
             st.toast(f"'{clue['name']}' sorgu masasına alındı!", icon="⚖️")
             st.query_params.clear()
             st.rerun()
