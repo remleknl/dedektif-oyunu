@@ -300,27 +300,36 @@ def show_clue_investigation(clue: dict, room_name: str, session_id):
         """, unsafe_allow_html=True)
 
     st.write("")
+    already_collected = int(clue["id"]) in _load_collected_ids(session_id)
     c1, c2, c3 = st.columns([1, 1.3, 1.4])
     with c1:
         if st.button("❌ Kapat", width="stretch"):
             st.query_params.clear()
             st.rerun()
+        st.caption("Delili almadan olay yerine dön.")
 
     with c2:
-        if st.button("💼 Çantaya Koy", width="stretch"):
-            _persist_clue_collection(session_id, clue["id"])
-            st.toast(f"'{clue['name']}' çantana kaldırıldı!", icon="💼")
-            st.query_params.clear()
-            st.rerun()
+        if already_collected:
+            st.button("✓ Zaten Çantanda", width="stretch", disabled=True)
+            st.caption("Bu delili daha önce topladın.")
+        else:
+            if st.button("💼 Çantaya Koy", width="stretch"):
+                _persist_clue_collection(session_id, clue["id"])
+                st.toast(f"'{clue['name']}' çantana kaldırıldı!", icon="💼")
+                st.query_params.clear()
+                st.rerun()
+            st.caption("Delili sakla, odaları gezmeye devam et.")
 
     with c3:
-        if st.button("👥 Şüpheliye Sor", width="stretch"):
+        label = "🗣️ Sorguda Kullan" if already_collected else "🗣️ Çantaya Koy ve Sorgula"
+        if st.button(label, type="primary", width="stretch"):
             _persist_clue_collection(session_id, clue["id"])
             st.session_state.active_suspect_clue = clue
             st.session_state.goto_tab = "🗣️ Sorgu Odası"
             st.toast(f"'{clue['name']}' sorgu masasına alındı!", icon="⚖️")
             st.query_params.clear()
             st.rerun()
+        st.caption("Sorgu Odası'na geç; bu delil yüzleştirmede hazır seçili gelir.")
 
 
 def render_sidebar(scenario: dict, rooms: list[dict], current_room: dict, collected_ids: set[int]):
@@ -403,6 +412,21 @@ def render_sidebar(scenario: dict, rooms: list[dict], current_room: dict, collec
                     <small>📍 {room_name}</small>
                 </div>
             """, unsafe_allow_html=True)
+
+
+def render_case_sidebar(session_id, scenario_key: str) -> None:
+    """Dedektif çantası yan menüsü; oyunun her bölümünde gösterilir.
+
+    Ambiyans, Olay Yeri'nde en son seçilen odanın sesini çalar.
+    """
+    apply_detective_theme()
+    sc_row = get_scenario_by_slug(scenario_key)
+    rooms = [dict(r) for r in get_rooms_by_scenario(scenario_key)]
+    if not sc_row or not rooms:
+        return
+    selected = st.session_state.get("room_id_selector")
+    current_room = next((r for r in rooms if r["id"] == selected), rooms[0])
+    render_sidebar(dict(sc_row), rooms, current_room, _load_collected_ids(session_id))
 
 
 def render_interactive_scene(bg_image_name: str, clues: list[dict], collected_ids: set[int]):
@@ -500,7 +524,6 @@ def render_room_view(session_id, scenario_id: str = "easy_karaca"):
         """, unsafe_allow_html=True)
 
     collected_ids = _load_collected_ids(session_id)
-    render_sidebar(scenario, rooms, current_room, collected_ids)
 
     st.markdown(f"""
         <div class="case-header">
