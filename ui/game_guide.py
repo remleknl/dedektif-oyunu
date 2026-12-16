@@ -1,150 +1,98 @@
-"""Oyun içi rehber: tam ekran vaka brifingi, üst gösterge (HUD) ve bölüm menüsü stili.
+"""Oyun kabuğu: tam ekran vaka brifingi, üst gösterge (HUD), bölüm menüsü ve ambiyans sesi.
 
 Her senaryoda çalışır; metinler veritabanındaki senaryo ve şüpheli kayıtlarından gelir.
 """
 from __future__ import annotations
 
-import html
-
 import streamlit as st
 
-from db.db import get_caught_contradiction_ids, get_connection, get_scenario_by_slug
+from db.db import (
+    get_caught_contradiction_ids,
+    get_connection,
+    get_rooms_by_scenario,
+    get_scenario_by_slug,
+)
 from engine.clue_engine import get_collected_clues
 from engine.contradiction import get_caught_contradictions
 from engine.interrogation import get_suspects
+from ui.theme import asset_b64, asset_path, esc, level_color, mugshot_svg, raw_html
 
 STEPS = [
     ("🔎", "Olay Yerini İncele",
-     "Odaları gez, resimdeki sarı büyüteçlere tıkla ve delilleri çantana koy."),
+     "Mekânları gez, sahnedeki parlayan büyüteçlere tıkla ve delilleri çantana koy."),
     ("🗣️", "Şüphelileri Sorgula",
-     "İfadeleri oku. Bazı ifadeler ancak ilgili delili bulunca ortaya çıkar."),
+     "İfadeleri dinle. Bazı ifadeler ancak ilgili delili bulunca ortaya çıkar."),
     ("⚡", "Yalanı Yakala",
-     "Şüpheli bir ifadeyi doğru delille yüzleştir; çelişiyorsa yalan yakalanır."),
+     "Şüpheli bir ifadeye doğru delili sun. Çelişiyorsa yalan yakalanır."),
     ("⚖️", "Katili Suçla",
      "Emin olduğunda suçla. Tek hakkın var: yanlış kişi, kaybedilen vaka."),
 ]
 
 _CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Courier+Prime:wght@400;700&display=swap');
+/* ── Brifing: masadaki gizli dosya ── */
+.dossier { position: relative; padding: 34px 40px 30px 40px; transform: rotate(-0.4deg); }
+.dossier .stamp { position: absolute; top: 26px; right: 34px; color: #b83232; font-size: 22px; }
+.dossier-eyebrow { letter-spacing: 4px; font-size: 13px; color: #7a5c2e; }
+.dossier-title { font-family: 'Cinzel', serif; font-weight: 900; font-size: 36px; color: #2b2118;
+                 margin: 8px 0 14px 0; line-height: 1.15; }
+.dossier-sum { font-size: 18px; line-height: 1.7; color: #2b2118; }
+.dossier-photo { background: #f5f1e6; padding: 10px 10px 34px 10px; transform: rotate(3deg);
+                 box-shadow: 0 14px 30px rgba(0,0,0,0.6); position: relative; }
+.dossier-photo img { width: 100%; display: block; filter: sepia(0.35) contrast(1.05); }
+.dossier-photo .cap { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center;
+                      font-family: 'Special Elite', monospace; color: #2b2118; font-size: 13px; }
+.dossier-photo::before { content: ""; position: absolute; top: -14px; left: 46%; width: 22px; height: 44px;
+                         border: 3px solid #9aa3ad; border-radius: 12px; border-bottom-color: transparent; }
+.suspect-tile { text-align: center; }
+.suspect-tile .nm { font-family: 'Cinzel', serif; font-weight: 800; color: #f6e05e; font-size: 16px; margin-top: 8px; }
+.suspect-tile .ds { color: #cbd5e0; font-size: 13px; line-height: 1.5; margin-top: 4px; }
+.step-card { height: 100%; min-height: 150px; }
+.step-card .n { font-family: 'Special Elite', monospace; color: #d4af37; letter-spacing: 3px; font-size: 12px; }
+.step-card .ic { font-size: 30px; }
+.step-card .hd { font-family: 'Cinzel', serif; font-weight: 800; color: #f6e05e; font-size: 16px; margin: 4px 0 6px 0; }
+.step-card .tx { color: #cbd5e0; font-size: 13.5px; line-height: 1.5; }
 
-.brief-hero {
-    background: linear-gradient(135deg, rgba(20,24,33,0.97) 0%, rgba(38,30,22,0.94) 100%);
-    border: 1px solid rgba(212,175,55,0.45);
-    border-bottom: 3px solid #d4af37;
-    border-radius: 14px;
-    padding: 28px 32px;
-    margin-bottom: 22px;
-    box-shadow: 0 14px 36px rgba(0,0,0,0.7);
+/* ── Üst gösterge (HUD) ── */
+.st-key-hud {
+    background: linear-gradient(180deg, rgba(22,27,38,0.97) 0%, rgba(14,17,24,0.97) 100%);
+    border: 1px solid rgba(212,175,55,0.35); border-radius: 12px; padding: 10px 14px 8px 18px;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.55);
 }
-.brief-stamp {
-    display: inline-block;
-    font-family: 'Courier Prime', monospace;
-    font-weight: 700;
-    letter-spacing: 3px;
-    color: #f56565;
-    border: 2px solid #f56565;
-    border-radius: 4px;
-    padding: 2px 10px;
-    font-size: 13px;
-    transform: rotate(-2deg);
-}
-.brief-title {
-    font-family: 'Cinzel', serif;
-    font-size: 34px;
-    font-weight: 800;
-    color: #f6e05e;
-    letter-spacing: 1.5px;
-    margin: 14px 0 10px 0;
-}
-.brief-summary {
-    font-family: 'Courier Prime', monospace;
-    font-size: 17px;
-    color: #e2e8f0;
-    line-height: 1.6;
-}
-.brief-section {
-    font-family: 'Cinzel', serif;
-    font-size: 19px;
-    font-weight: 700;
-    color: #d4af37;
-    letter-spacing: 1px;
-    margin: 18px 0 10px 0;
-}
-.brief-card {
-    background: rgba(26,31,43,0.92);
-    border: 1px solid rgba(212,175,55,0.25);
-    border-radius: 12px;
-    padding: 16px 18px;
-    height: 100%;
-    min-height: 120px;
-}
-.brief-card-icon { font-size: 30px; }
-.brief-card-step {
-    font-size: 11px;
-    letter-spacing: 2px;
-    color: #a0aec0;
-    margin-top: 6px;
-}
-.brief-card-title {
-    font-weight: 700;
-    color: #f6e05e;
-    font-size: 16px;
-    margin: 2px 0 6px 0;
-}
-.brief-card-text { color: #cbd5e0; font-size: 14px; line-height: 1.5; }
+.hud-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.hud-case { font-family: 'Cinzel', serif; font-weight: 800; color: #f6e05e; font-size: 17px; letter-spacing: 1px; }
+.hud-lvl { font-size: 10px; font-weight: 800; letter-spacing: 2px; border: 1px solid currentColor;
+           border-radius: 999px; padding: 1px 8px; }
+.hud-meter { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #e2e8f0; }
+.hud-bar { width: 90px; height: 7px; background: #262c3a; border-radius: 999px; overflow: hidden; }
+.hud-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #a98622, #f6e05e); }
+.hud-bar.red > i { background: linear-gradient(90deg, #9b2c2c, #fc8181); }
+.hud-obj { margin-top: 6px; font-size: 13.5px; color: #cbd5e0; }
+.hud-obj b { color: #f6e05e; font-family: 'Special Elite', monospace; letter-spacing: 2px; font-weight: 400; }
+.st-key-ambient { display: none; }
 
-.hud {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    flex-wrap: wrap;
-    background: rgba(18,22,30,0.92);
-    border: 1px solid rgba(212,175,55,0.35);
-    border-radius: 10px;
-    padding: 10px 16px;
-}
-.hud-case { font-family: 'Cinzel', serif; font-weight: 700; color: #f6e05e; }
-.hud-chip {
-    background: rgba(212,175,55,0.12);
-    border: 1px solid rgba(212,175,55,0.4);
-    border-radius: 999px;
-    padding: 3px 12px;
-    font-size: 14px;
-    color: #e2e8f0;
-    white-space: nowrap;
-}
-.hud-hint { color: #a0aec0; font-size: 13px; }
-
-/* Bölüm menüsü: radyo düğmelerini oyun butonlarına çevir (yalnızca game_tab) */
+/* ── Bölüm menüsü: oyun sekmeleri (yalnızca game_tab) ── */
+.st-key-game_tab { margin-top: 12px; }
 .st-key-game_tab div[role="radiogroup"] { gap: 10px; flex-wrap: wrap; }
 .st-key-game_tab div[role="radiogroup"] > label {
-    background: rgba(26,31,43,0.95);
-    border: 1px solid rgba(212,175,55,0.3);
-    border-radius: 10px;
-    padding: 10px 22px;
-    margin: 0;
-    transition: all 0.15s ease;
+    position: relative; flex: 1 1 0; justify-content: center; min-width: 150px;
+    background: linear-gradient(180deg, #1b2130 0%, #121620 100%);
+    border: 1px solid rgba(212,175,55,0.28); border-bottom: 3px solid rgba(212,175,55,0.28);
+    border-radius: 10px; padding: 12px 18px; margin: 0; transition: all .15s ease;
 }
 .st-key-game_tab div[role="radiogroup"] > label > div:first-child { display: none; }
-.st-key-game_tab div[role="radiogroup"] > label p { font-size: 16px; font-weight: 600; }
-.st-key-game_tab div[role="radiogroup"] > label:hover {
-    border-color: #d4af37;
-    transform: translateY(-1px);
-}
+.st-key-game_tab div[role="radiogroup"] > label p {
+    font-family: 'Cinzel', serif; font-size: 16px; font-weight: 800; letter-spacing: 1px; }
+.st-key-game_tab div[role="radiogroup"] > label:hover { border-color: #d4af37; transform: translateY(-2px); }
 .st-key-game_tab div[role="radiogroup"] > label:has(input:checked) {
-    background: linear-gradient(135deg, #d4af37 0%, #b7922a 100%);
-    border-color: #f6e05e;
-    box-shadow: 0 4px 14px rgba(212,175,55,0.35);
+    background: linear-gradient(180deg, #e2c35a 0%, #d4af37 50%, #a98622 100%);
+    border-color: #f6e05e; box-shadow: 0 6px 20px rgba(212,175,55,0.35);
 }
-.st-key-game_tab div[role="radiogroup"] > label:has(input:checked) p { color: #0b0e14; }
-.st-key-game_tab div[role="radiogroup"] > label { position: relative; }
-
+.st-key-game_tab div[role="radiogroup"] > label:has(input:checked) p { color: #14100a; }
 @keyframes next-pulse {
     0%, 100% { box-shadow: 0 0 0 0 rgba(212,175,55,0.55); }
-    50%      { box-shadow: 0 0 0 7px rgba(212,175,55,0); }
+    50%      { box-shadow: 0 0 0 8px rgba(212,175,55,0); }
 }
-.hud-next { color: #f6e05e; font-weight: 600; font-size: 14px; }
 </style>
 """
 
@@ -191,58 +139,75 @@ def _scenario_totals(scenario_key: str) -> tuple[int, int]:
     return clues, contradictions
 
 
+def go_home() -> None:
+    st.session_state.page = "home"
+    st.session_state.session_id = None
+    st.query_params.clear()
+    st.rerun()
+
+
 def render_brief_screen(session_id, scenario_key: str) -> None:
     """Oyun alanından önce gelen tam ekran vaka dosyası."""
     apply_game_theme()
     scenario = get_scenario_by_slug(scenario_key)
-    title = html.escape(scenario["title"], quote=False) if scenario else "Vaka"
-    level = html.escape(scenario["level"], quote=False) if scenario else ""
-    summary = html.escape(scenario["summary"], quote=False) if scenario else ""
+    title = esc(scenario["title"]) if scenario else "Vaka"
+    level = esc(scenario["level"]) if scenario else ""
+    summary = esc(scenario["summary"]) if scenario else ""
+    cover = asset_b64(scenario["cover_image"]) if scenario else ""
 
-    st.markdown(f"""
-        <div class="brief-hero">
-            <span class="brief-stamp">GİZLİ · VAKA DOSYASI · {level}</span>
-            <div class="brief-title">🕵️ {title}</div>
-            <div class="brief-summary">{summary}</div>
-        </div>
-    """, unsafe_allow_html=True)
+    c_doc, c_photo = st.columns([2.3, 1], gap="large", vertical_alignment="center")
+    with c_doc:
+        raw_html(f"""
+            <div class="g-paper dossier fade-up">
+                <span class="stamp">GİZLİ</span>
+                <div class="dossier-eyebrow">CİNAYET BÜROSU · VAKA DOSYASI · SEVİYE: {level}</div>
+                <div class="dossier-title">{title}</div>
+                <div class="dossier-sum">{summary}</div>
+            </div>
+        """)
+    with c_photo:
+        if cover:
+            raw_html(f"""
+                <div class="dossier-photo fade-up">
+                    <img src="data:image/jpeg;base64,{cover}">
+                    <div class="cap">olay yeri · gece 23.40</div>
+                </div>
+            """)
 
     suspects = [dict(s) for s in get_suspects(scenario_key)]
     if suspects:
         st.markdown(
-            f'<div class="brief-section">👥 Şüpheliler · Görevin: {len(suspects)} kişiden katili bul</div>',
+            f'<div class="g-section">ŞÜPHELİLER · GÖREVİN {len(suspects)} KİŞİDEN KATİLİ BULMAK</div>',
             unsafe_allow_html=True,
         )
-        for col, s in zip(st.columns(len(suspects)), suspects):
+        cols = st.columns(len(suspects) + 2)
+        for col, s in zip(cols[1:-1], suspects):
             with col:
-                st.markdown(f"""
-                    <div class="brief-card">
-                        <div class="brief-card-icon">👤</div>
-                        <div class="brief-card-title">{html.escape(s['name'], quote=False)}</div>
-                        <div class="brief-card-text">{html.escape(s['description'] or '', quote=False)}</div>
+                raw_html(f"""
+                    <div class="suspect-tile fade-up">
+                        {mugshot_svg(s['name'], s['id'])}
+                        <div class="nm">{esc(s['name'])}</div>
+                        <div class="ds">{esc(s['description'])}</div>
                     </div>
-                """, unsafe_allow_html=True)
+                """)
 
-    st.markdown('<div class="brief-section">📜 Nasıl Oynanır</div>', unsafe_allow_html=True)
+    st.markdown('<div class="g-section">NASIL OYNANIR</div>', unsafe_allow_html=True)
     for i, (col, (icon, head, text)) in enumerate(zip(st.columns(len(STEPS)), STEPS), start=1):
         with col:
-            st.markdown(f"""
-                <div class="brief-card">
-                    <div class="brief-card-icon">{icon}</div>
-                    <div class="brief-card-step">ADIM {i}</div>
-                    <div class="brief-card-title">{head}</div>
-                    <div class="brief-card-text">{text}</div>
+            raw_html(f"""
+                <div class="g-panel step-card">
+                    <div class="n">ADIM {i}</div>
+                    <div class="ic">{icon}</div>
+                    <div class="hd">{head}</div>
+                    <div class="tx">{text}</div>
                 </div>
-            """, unsafe_allow_html=True)
+            """)
 
     st.write("")
     c_back, _, c_start = st.columns([1, 2, 1.4])
     with c_back:
-        if st.button("⬅️ Ana Menü", width="stretch", key="brief_back"):
-            st.session_state.page = "home"
-            st.session_state.session_id = None
-            st.query_params.clear()
-            st.rerun()
+        if st.button("⬅️ Vaka Arşivi", width="stretch", key="brief_back"):
+            go_home()
     with c_start:
         if st.button("🔍 Soruşturmaya Başla", type="primary", width="stretch", key="brief_ok"):
             st.session_state[_brief_key(session_id)] = True
@@ -310,7 +275,7 @@ def _tab_highlight_css(tabs: list[str], next_tab: str, current_tab: str, referen
     css = ""
     if reference_tab in tabs:
         ref = sel.format(tabs.index(reference_tab) + 1)
-        css += f"{ref}:not(:has(input:checked)) {{ border-style: dashed; opacity: 0.7; }}"
+        css += f"{ref}:not(:has(input:checked)) {{ border-style: dashed; opacity: 0.72; }}"
     if next_tab in tabs and next_tab != current_tab:
         nxt = sel.format(tabs.index(next_tab) + 1)
         css += f"""
@@ -325,15 +290,40 @@ def _tab_highlight_css(tabs: list[str], next_tab: str, current_tab: str, referen
     return f"<style>{css}</style>"
 
 
+def _meter(icon: str, label: str, value: int, total: int, red: bool = False) -> str:
+    pct = int(100 * value / total) if total else 0
+    return (
+        f'<span class="hud-meter">{icon} {label} <b>{value}/{total}</b>'
+        f'<span class="hud-bar{" red" if red else ""}"><i style="width:{pct}%"></i></span></span>'
+    )
+
+
+def _render_ambient(scenario_key: str) -> None:
+    """Olay Yeri'nde en son seçilen mekânın ambiyans sesi (gizli oynatıcı)."""
+    st.session_state.setdefault("audio_enabled", True)
+    if not st.session_state.audio_enabled:
+        return
+    rooms = [dict(r) for r in get_rooms_by_scenario(scenario_key)]
+    if not rooms:
+        return
+    selected = st.session_state.get("room_id_selector")
+    room = next((r for r in rooms if r["id"] == selected), rooms[0])
+    path = asset_path(room.get("ambient_path") or "")
+    if path:
+        with st.container(key="ambient"):
+            st.audio(path, format="audio/mp3", loop=True, autoplay=True)
+
+
 def render_hud(session_id, scenario_key: str, tabs: list[str], current_tab: str,
                step_tabs: dict[str, str], reference_tab: str) -> None:
-    """Oyun alanının üstündeki gösterge: vaka, ilerleme ve sıradaki adım.
+    """Oyun alanının üstündeki gösterge: vaka, ilerleme, görev ve oyun kontrolleri.
 
     step_tabs, next_step() sonucunu menü etiketlerine çevirir: {"room": "🔎 Olay Yeri", ...}.
     """
     apply_game_theme()
     scenario = get_scenario_by_slug(scenario_key)
-    title = html.escape(scenario["title"], quote=False) if scenario else ""
+    title = esc(scenario["title"]) if scenario else ""
+    level = scenario["level"] if scenario else ""
 
     total_clues, total_contradictions = _scenario_totals(scenario_key)
     found_clues = len(get_collected_clues(session_id)) if session_id else 0
@@ -348,29 +338,44 @@ def render_hud(session_id, scenario_key: str, tabs: list[str], current_tab: str,
     st.markdown(_tab_highlight_css(tabs, next_tab, current_tab, reference_tab), unsafe_allow_html=True)
 
     if mode == "none":
-        guide = '<span class="hud-hint">Zor seviye: yönlendirme yok, dedektif sensin.</span>'
+        objective = "<b>GÖREV</b> &nbsp;Zor seviye: yönlendirme yok, dedektif sensin."
     elif next_tab == current_tab:
-        guide = f'<span class="hud-next">🎯 {reason}</span>'
+        objective = f"<b>GÖREV</b> &nbsp;🎯 {reason}"
     else:
-        guide = f'<span class="hud-next">➜ Sıradaki: {next_tab}</span><span class="hud-hint">{reason}</span>'
+        objective = f"<b>GÖREV</b> &nbsp;➜ Sıradaki: <strong>{next_tab}</strong> · {reason}"
 
-    c_hud, c_go, c_btn = st.columns([5, 1.3, 0.9], vertical_alignment="center")
-    with c_hud:
-        st.markdown(f"""
-            <div class="hud">
-                <span class="hud-case">🕵️ {title}</span>
-                <span class="hud-chip">🔎 Delil {found_clues}/{total_clues}</span>
-                <span class="hud-chip">⚡ Çelişki {caught}/{total_contradictions}</span>
-                {guide}
-            </div>
-        """, unsafe_allow_html=True)
-    with c_go:
-        if next_tab != current_tab and st.button(
-            f"{next_tab.split(' ', 1)[0]} Oraya git ➜", type="primary", width="stretch", key="hud_go"
-        ):
-            st.session_state.goto_tab = next_tab
-            st.rerun()
-    with c_btn:
-        if st.button("📖 Brifing", width="stretch", key="hud_brief"):
-            st.session_state[_brief_key(session_id)] = False
-            st.rerun()
+    with st.container(key="hud"):
+        c_info, c_go, c_brief, c_sound, c_menu = st.columns(
+            [6, 1.35, 1, 0.55, 0.55], vertical_alignment="center"
+        )
+        with c_info:
+            raw_html(f"""
+                <div class="hud-row">
+                    <span class="hud-case">🕵️ {title}</span>
+                    <span class="hud-lvl" style="color:{level_color(level)}">{esc(level)}</span>
+                    {_meter("🔎", "Delil", found_clues, total_clues)}
+                    {_meter("⚡", "Çelişki", caught, total_contradictions, red=True)}
+                </div>
+                <div class="hud-obj">{objective}</div>
+            """)
+        with c_go:
+            if next_tab != current_tab and st.button(
+                f"{next_tab.split(' ', 1)[0]} Oraya git ➜", type="primary", width="stretch", key="hud_go"
+            ):
+                st.session_state.goto_tab = next_tab
+                st.rerun()
+        with c_brief:
+            if st.button("📖 Brifing", width="stretch", key="hud_brief"):
+                st.session_state[_brief_key(session_id)] = False
+                st.rerun()
+        with c_sound:
+            st.session_state.setdefault("audio_enabled", True)
+            on = st.session_state.audio_enabled
+            if st.button("🔊" if on else "🔇", width="stretch", key="hud_sound",
+                         help="Ambiyans sesini kapat" if on else "Ambiyans sesini aç"):
+                st.session_state.audio_enabled = not on
+                st.rerun()
+        with c_menu:
+            if st.button("☰", width="stretch", key="hud_menu", help="Vaka arşivine dön"):
+                go_home()
+    _render_ambient(scenario_key)

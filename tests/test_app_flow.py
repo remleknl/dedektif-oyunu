@@ -73,7 +73,7 @@ def test_full_game_win(fresh_db):
     at = _run(at.button(key="sec_1").click())  # Banu Tekin
     at = _run(_button(at, "Suçla").click())
     assert at.session_state.page == "end"
-    assert any("TEBRİKLER" in s.value for s in at.success)
+    assert any("VAKA ÇÖZÜLDÜ" in m.value for m in at.markdown)
     assert any("Gerçek katil: **Banu Tekin**" in m.value for m in at.markdown)
 
     at = _run(_button(at, "🔄 Yeniden Oyna").click())
@@ -85,7 +85,7 @@ def test_wrong_accusation_loses(fresh_db):
     at = _run(at.radio(key="game_tab").set_value("⚖️ Suçlama"))
     at = _run(at.button(key="sec_2").click())  # Aylin Karaca
     at = _run(_button(at, "Suçla").click())
-    assert any("YANLIŞ SUÇLAMA" in e.value for e in at.error)
+    assert any("KATİL KAÇTI" in m.value for m in at.markdown)
 
 
 def test_resume_button_enabled_after_starting(fresh_db):
@@ -153,14 +153,15 @@ def test_brief_skipped_when_resuming(fresh_db):
 def test_hud_tracks_clues_and_contradictions(fresh_db):
     at = _start_game(_logged_in_app())
     sid = at.session_state.session_id
-    assert any("Delil 0/6" in m.value for m in at.markdown)
+    assert any("Delil <b>0/6</b>" in m.value for m in at.markdown)
 
     collect_clue(sid, 5)
     at = _run(at.radio(key="game_tab").set_value("🗣️ Sorgu Odası"))
+    at = _run(at.selectbox(key="clue_select_1").set_value(5))
     at = _run(at.button(key="confront_btn_1").click())
     at = _run(at)
-    hud = [m.value for m in at.markdown if "hud" in m.value]
-    assert any("Delil 1/6" in h and "Çelişki 1/3" in h for h in hud)
+    hud = [m.value for m in at.markdown if "hud-row" in m.value]
+    assert any("Delil <b>1/6</b>" in h and "Çelişki <b>1/3</b>" in h for h in hud)
 
 
 def test_hud_go_button_moves_to_next_section(fresh_db):
@@ -169,15 +170,56 @@ def test_hud_go_button_moves_to_next_section(fresh_db):
 
     collect_clue(at.session_state.session_id, 5)
     at = _run(at)
-    assert any("Sıradaki: 🗣️ Sorgu Odası" in m.value for m in at.markdown)
+    assert any("Sıradaki: <strong>🗣️ Sorgu Odası</strong>" in m.value for m in at.markdown)
 
     at = _run(_run(at.button(key="hud_go").click()))
     assert at.radio(key="game_tab").value == "🗣️ Sorgu Odası"
 
 
-def test_sidebar_visible_in_every_section(fresh_db):
+def test_hud_controls_in_every_section(fresh_db):
     at = _start_game(_logged_in_app())
     for tab in ("🔎 Olay Yeri", "🗣️ Sorgu Odası", "📓 Not Defteri", "⚖️ Suçlama"):
         at = _run(at.radio(key="game_tab").set_value(tab))
-        assert any("DEDEKTİF ÇANTASI" in m.value for m in at.sidebar.markdown), tab
-        assert any(b.label == "⬅️ Ana Menüye Dön" for b in at.sidebar.button), tab
+        keys = {b.key for b in at.button}
+        assert {"hud_brief", "hud_sound", "hud_menu"} <= keys, tab
+
+    at = _run(_run(at.button(key="hud_menu").click()))
+    assert at.session_state.page == "home"
+
+
+def test_wrong_evidence_gets_reply_and_counts(fresh_db):
+    at = _start_game(_logged_in_app())
+    collect_clue(at.session_state.session_id, 6)  # bot izi, Banu'nun ifadesiyle çelişmez
+    at = _run(at.radio(key="game_tab").set_value("🗣️ Sorgu Odası"))
+    assert at.button(key="confront_btn_1").disabled  # delil seçilmeden sunulamaz
+
+    at = _run(at.selectbox(key="clue_select_1").set_value(6))
+    at = _run(_run(at.button(key="confront_btn_1").click()))
+    assert any("bu ifadeyle çelişmiyor" in m.value for m in at.markdown)
+    assert at.session_state.fail_count == 1
+
+
+def test_room_cards_switch_location(fresh_db):
+    at = _start_game(_logged_in_app())
+    assert at.button(key="room_go_1").disabled  # şu an Çalışma Odası'ndayız
+    at = _run(_run(at.button(key="room_go_2").click()))
+    assert any("Mutfak" in m.value and "scene" in m.value for m in at.markdown)
+
+
+def test_end_screen_counts_wasted_evidence(fresh_db):
+    at = _start_game(_logged_in_app())
+    sid = at.session_state.session_id
+    collect_clue(sid, 5)
+    collect_clue(sid, 6)
+    at = _run(at.radio(key="game_tab").set_value("🗣️ Sorgu Odası"))
+    at = _run(at.selectbox(key="clue_select_1").set_value(6))  # yanlış
+    at = _run(_run(at.button(key="confront_btn_1").click()))
+    at = _run(at.selectbox(key="clue_select_1").set_value(5))  # doğru
+    at = _run(_run(at.button(key="confront_btn_1").click()))
+
+    at = _run(at.radio(key="game_tab").set_value("⚖️ Suçlama"))
+    at = _run(at.button(key="sec_1").click())
+    at = _run(_run(_button(at, "Suçla").click()))
+    stats = [m.value for m in at.markdown if "stat" in m.value and "BOŞA SUNULAN" in m.value]
+    assert any('<div class="v">1</div>' in s for s in stats)
+    assert any("RÜTBE · DEDEKTİF" in m.value for m in at.markdown)  # kazandı ama eksik: 1 yıldız
