@@ -13,11 +13,13 @@ def test_seed_loaded(fresh_db):
     assert [s["name"] for s in interrogation.get_suspects("easy_karaca")] == [
         "Banu Tekin", "Aylin Karaca", "Murat Çelik",
     ]
+    assert len(interrogation.get_suspects("medium_vaka")) == 4
+    assert len(clue_engine.get_rooms("medium_vaka")) > 0
 
 
 def test_scenario_filter_excludes_other_scenarios(fresh_db):
-    assert interrogation.get_suspects("medium_vaka") == []
-    assert clue_engine.get_rooms("medium_vaka") == []
+    assert interrogation.get_suspects("hard_vaka") == []
+    assert clue_engine.get_rooms("hard_vaka") == []
 
 
 def test_exactly_one_killer_and_it_is_banu(fresh_db):
