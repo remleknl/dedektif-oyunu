@@ -32,6 +32,13 @@ def _logged_in_app():
     return _run(_button(at, "Giriş Yap").click())
 
 
+def _start_game(at):
+    """Vakayı başlatır ve brifing ekranını geçer."""
+    at = _run(_button(at, "Oyunu Başlat").click())
+    at = _run(at.button(key="brief_ok").click())
+    return _run(at)  # AppTest, st.rerun() öncesinden kalan öğeleri de listeler
+
+
 def test_register_from_ui(fresh_db):
     at = _run(AppTest.from_file(APP))
     at.text_input[2].input("yeni_dedektif")
@@ -47,7 +54,7 @@ def test_full_game_win(fresh_db):
     assert at.session_state.current_user["username"] == "dedektif1"
     assert _button(at, "Kaldığın Yerden Devam Et").disabled
 
-    at = _run(_button(at, "Oyunu Başlat").click())
+    at = _start_game(at)
     assert at.session_state.page == "game"
     sid = at.session_state.session_id
 
@@ -74,8 +81,7 @@ def test_full_game_win(fresh_db):
 
 
 def test_wrong_accusation_loses(fresh_db):
-    at = _logged_in_app()
-    at = _run(_button(at, "Oyunu Başlat").click())
+    at = _start_game(_logged_in_app())
     at = _run(at.radio(key="game_tab").set_value("⚖️ Suçlama"))
     at = _run(at.button(key="sec_2").click())  # Aylin Karaca
     at = _run(_button(at, "Suçla").click())
@@ -115,3 +121,63 @@ def test_no_auto_login_without_valid_token(fresh_db):
     forged.query_params["t"] = "sahte-jeton"
     forged = _run(forged)
     assert not forged.session_state.current_user
+
+
+
+def test_brief_screen_before_game(fresh_db):
+    at = _run(_button(_logged_in_app(), "Oyunu Başlat").click())
+    assert any("VAKA DOSYASI" in m.value for m in at.markdown)
+    assert any("Aylin Karaca" in m.value for m in at.markdown)
+    assert not at.radio  # oyun alanı brifing geçilmeden açılmaz
+
+    at = _run(_run(at.button(key="brief_ok").click()))
+    assert at.radio(key="game_tab").value == "🔎 Olay Yeri"
+
+    at = _run(_run(at.button(key="hud_brief").click()))  # brifing tekrar açılabilir
+    assert not at.radio
+
+
+def test_brief_skipped_when_resuming(fresh_db):
+    at = _logged_in_app()
+    at = _run(_button(at, "Oyunu Başlat").click())
+    collect_clue(at.session_state.session_id, 1)
+
+    resumed = _run(AppTest.from_file(APP))  # yeni tarayıcı oturumu
+    resumed.text_input[0].input("dedektif1")
+    resumed.text_input[1].input("sifre123")
+    resumed = _run(_button(resumed, "Giriş Yap").click())
+    resumed = _run(_button(resumed, "Kaldığın Yerden Devam Et").click())
+    assert resumed.radio(key="game_tab")
+
+
+def test_hud_tracks_clues_and_contradictions(fresh_db):
+    at = _start_game(_logged_in_app())
+    sid = at.session_state.session_id
+    assert any("Delil 0/6" in m.value for m in at.markdown)
+
+    collect_clue(sid, 5)
+    at = _run(at.radio(key="game_tab").set_value("🗣️ Sorgu Odası"))
+    at = _run(at.button(key="confront_btn_1").click())
+    at = _run(at)
+    hud = [m.value for m in at.markdown if "hud" in m.value]
+    assert any("Delil 1/6" in h and "Çelişki 1/3" in h for h in hud)
+
+
+def test_hud_go_button_moves_to_next_section(fresh_db):
+    at = _start_game(_logged_in_app())
+    assert not any(b.key == "hud_go" for b in at.button)  # zaten Olay Yeri'nde
+
+    collect_clue(at.session_state.session_id, 5)
+    at = _run(at)
+    assert any("Sıradaki: 🗣️ Sorgu Odası" in m.value for m in at.markdown)
+
+    at = _run(_run(at.button(key="hud_go").click()))
+    assert at.radio(key="game_tab").value == "🗣️ Sorgu Odası"
+
+
+def test_sidebar_visible_in_every_section(fresh_db):
+    at = _start_game(_logged_in_app())
+    for tab in ("🔎 Olay Yeri", "🗣️ Sorgu Odası", "📓 Not Defteri", "⚖️ Suçlama"):
+        at = _run(at.radio(key="game_tab").set_value(tab))
+        assert any("DEDEKTİF ÇANTASI" in m.value for m in at.sidebar.markdown), tab
+        assert any(b.label == "⬅️ Ana Menüye Dön" for b in at.sidebar.button), tab
