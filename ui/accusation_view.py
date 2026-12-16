@@ -2,10 +2,10 @@
 ui/accusation_view.py — Suçlama ekranı: teşhis sırası.
 
 Bu ekran:
-  1. Şüphelileri boy çizgili bir teşhis sırasında sabıka fotoğraflarıyla gösterir,
-  2. Oyuncu bir şüpheli seçip "Suçla" butonuna basınca
+1. Şüphelileri boy çizgili bir teşhis sırasında sabıka fotoğraflarıyla gösterir,
+2. Oyuncu bir şüpheli seçip "Suçla" butonuna basınca
      engine.session.finish_game() fonksiyonunu çağırır,
-  3. Sonucu kaydedip st.session_state.page = "end" ile bitiş ekranına geçer.
+3. Sonucu kaydedip st.session_state.page = "end" ile bitiş ekranına geçer.
 
 Oyuncu oyunun herhangi bir anında suçlama yapabilir; tek hakkı vardır.
 """
@@ -40,8 +40,10 @@ div[class*="st-key-suspect_card_sel_"] { background: rgba(197,48,48,0.12); box-s
 .lineup-nm { font-family: 'Cinzel', serif; font-weight: 900; color: #f6e05e; font-size: 19px; margin-top: 8px; }
 .lineup-alibi { font-size: 13px; color: #cbd5e0; line-height: 1.5; min-height: 58px; margin-top: 4px; }
 .lineup-alibi b { color: #d4af37; font-family: 'Special Elite', monospace; font-weight: 400; letter-spacing: 1.5px; }
-.lineup-stamp { position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg);
-                color: #f56565; font-size: 26px; background: rgba(15,5,5,0.55); z-index: 2; }
+.lineup-stamp { position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg);
+                color: #f56565; font-size: 17px !important; padding: 4px 10px !important;
+                letter-spacing: 2px !important; white-space: nowrap !important;
+                background: rgba(15,5,5,0.78); z-index: 2; }
 .accuse-warn { text-align: center; margin: 18px 0 8px 0; font-family: 'Special Elite', monospace;
                color: #fc8181; letter-spacing: 1px; font-size: 15px; }
 .st-key-accuse_btn button {

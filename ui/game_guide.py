@@ -167,10 +167,15 @@ def render_brief_screen(session_id, scenario_key: str) -> None:
         """)
     with c_photo:
         if cover:
+            cap_text = (
+                "olay yeri · gece 21.45"
+                if scenario_key == "medium_vaka"
+                else "olay yeri · gece 23.40"
+            )
             raw_html(f"""
                 <div class="dossier-photo fade-up">
                     <img src="data:image/jpeg;base64,{cover}">
-                    <div class="cap">olay yeri · gece 23.40</div>
+                    <div class="cap">{cap_text}</div>
                 </div>
             """)
 

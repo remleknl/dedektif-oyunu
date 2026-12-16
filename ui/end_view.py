@@ -28,6 +28,27 @@ SCENARIO_EPILOGUES = {
         yırtılmış mektubu yüzünden şüphe çekse de masumdu.
         """
     ),
+    "medium_vaka": dedent(
+        """
+        **Kurban:** Tarık Aksoy (Yönetmen)
+
+        **Olayın Gerçek Yüzü:**
+        Yıllar önce kaleme aldığı özgün senaryonun Tarık Aksoy tarafından sahiplenildiğini ve
+        prömiyer afişinden adının tamamen silindiğini öğrenen yardımcı yönetmen **Defne Yılmaz**,
+        kusursuz görünen bir elektrik kazası planladı. Yapımcı Kenan Demir'den ödünç aldığı
+        **Yedek Yönetim Kartı** ile saat 21.38'de kumanda odasına girip kaçak akım rölesini
+        siyah elektrik bandıyla devre dışı bıraktı; ardından teknisyen Emre'nin çantasından
+        aldığı kablo soyucuyla sahnedeki mikrofon hattını soyup zemine su döktü.
+
+        İşini aceleyle tamamlarken hem sigorta panosunun kapağında hem de kostüm deposundaki çöp
+        kovasına attığı kablo soyucunun sapında her zaman kullandığı **kırmızı keçeli kalemin**
+        mürekkep izini bıraktı.
+
+        Işık teknisyeni **Emre Kaya** kumar borçlarını kapatmak için yedek projektör lensini
+        çalmaya çalışıyordu, başrol oyuncusu **Selin Arslan** ise kadrodan çıkarılma öfkesiyle
+        tehdit notu yazmıştı; ancak ikisinin de cinayetle bir ilgisi yoktu.
+        """
+    ),
 }
 
 RANKS = {3: "BAŞKOMİSER", 2: "KOMİSER", 1: "DEDEKTİF", 0: "ÇAYLAK"}

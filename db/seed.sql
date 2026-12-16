@@ -7,9 +7,9 @@ INSERT INTO scenarios (slug, level, title, summary, cover_image, is_ready) VALUE
  'Fırtına gecesi Selim Karaca çalışma odasında zehirlenmiş halde bulunur; kasadaki değerli broş kayıptır.',
  'room_calisma.jpg', 1),
 ('medium_vaka', 'ORTA',
- 'Orta Seviye Vaka (Hazırlanıyor)',
- 'Yeni hikaye, odalar ve deliller eklenecek.',
- 'room_orta.jpg', 0),
+ 'Son Perde: Kırmızı Kadife',
+ 'Fırtınalı bir kış gecesi Tarihi Pera Sahnesi''nde yönetmen Tarık Aksoy sahnedeki mikrofona dokunduğu anda elektrik akımına kapılarak hayatını kaybeder.',
+ 'room_pera_sahne.jpeg', 1),
 ('hard_vaka', 'ZOR',
  'Zor Seviye Vaka (Hazırlanıyor)',
  'Yeni hikaye, odalar ve deliller eklenecek.',
@@ -71,7 +71,7 @@ INSERT INTO suspects (id, scenario_key, name, description, is_killer, motive, al
  'Gece geç saatteki hareketleri.',
  'Binaya gece yarısına kadar girmediğini söylüyor.');
 
--- ── İFADELER ──────────────────────────────────────────────────────────────────
+-- ── İFADELER (KOLAY - KARACA MALİKÂNESİ) ────────────────────────────────────
 INSERT INTO statements (id, suspect_id, trigger_type, trigger_clue, content, is_lie) VALUES
 (1, 1, 'initial', NULL,
  'Gece boyunca mutfakta işlerimle ilgilendim, çalışma odasına kahve götürmedim.', 1),
@@ -82,8 +82,119 @@ INSERT INTO statements (id, suspect_id, trigger_type, trigger_clue, content, is_
 (4, 3, 'initial', NULL,
  'Hava kötüydü ama gece yarısına kadar binaya girmedim.', 1);
 
--- ── ÇELİŞKİLER ────────────────────────────────────────────────────────────────
+-- ── ÇELİŞKİLER (KOLAY - KARACA MALİKÂNESİ) ──────────────────────────────────
 INSERT INTO contradictions (statement_id, clue_id, explanation) VALUES
 (1, 5, 'Saat çizelgesinde 23.00''te çalışma odasına kahve servisi kaydı bulunuyor.'),
 (2, 4, 'Kilerdeki boş zehir şişesi ve fincandaki bulgular mutfak/servis bağlantısını güçlendiriyor.'),
 (4, 6, 'Kütüphanedeki balkon eşiğinde 43 numara çamurlu bot izi ve ıslak palto bulunuyor.');
+
+
+-- ══════════════════════════════════════════════════════════════════════════════
+-- ORTA SEVİYE SENARYO: SON PERDE — KIRMIZI KADİFE (medium_vaka)
+-- ══════════════════════════════════════════════════════════════════════════════
+
+-- ── ODALAR (ORTA - TARİHİ PERA SAHNESİ) ───────────────────────────────────────
+INSERT INTO rooms (id, scenario_key, name, description, image_path, ambient_path, volume) VALUES
+(4, 'medium_vaka', 'Ana Sahne (Olay Yeri)',
+ 'Yönetmen Tarık Aksoy''un elektrik akımına kapıldığı tarihi sahne. Metal mikrofon standı ve yönetmen masası incelenmeli.',
+ 'room_pera_sahne.jpeg', 'stage_ambient.mp3', 0.00005),
+(5, 'medium_vaka', 'Işık ve Ses Kumanda Odası',
+ 'Sahne elektriğinin ve ana sigorta panosunun yönetildiği kontrol odası. Dijital kartlı kapı sistemi burada.',
+ 'room_kumanda.jpeg', 'electric_hum.mp3', 0.00005),
+(6, 'medium_vaka', 'Kulis ve Makyaj Odası',
+ 'Oyuncuların sahne öncesi hazırlandığı oda. Makyaj aynaları ve sahne arkası geçişi burada bulunuyor.',
+ 'room_kulis.jpeg', 'backstage_ambient.mp3', 0.00005),
+(7, 'medium_vaka', 'Kostüm ve Malzeme Deposu',
+ 'Sahne kostümleri, yedek teknik ekipmanlar ve arka çıkış koridoruna açılan depo alanı.',
+ 'room_depo.jpeg', 'storage_ambient.mp3', 0.00005);
+
+-- ── İPUÇLARI (ORTA - TARİHİ PERA SAHNESİ) ─────────────────────────────────────
+INSERT INTO clues (id, room_id, ref_code, name, description, image_path, pos_top, pos_left, clue_type, is_key_clue) VALUES
+-- Ana Sahne (room_id = 4)
+(7, 4, 'PERA-BULGU #01', 'Soyulmuş Mikrofon Kablosu',
+ 'Metal mikrofon standının altındaki elektrik kablosu eskime nedeniyle aşınmamış; keskin bir kablo soyucuyla düzgün biçimde sıyrılıp metal gövdeye temas ettirilmiş. Standın tam altında yeni dökülmüş bir su birikintisi var.',
+ 'clue_kablo.jpeg', 82, 50, 'physical', 1),
+(8, 4, 'PERA-BULGU #02', 'Yırtık Senaryo Taslağı',
+ 'Yönetmen masasının altında buruşturulmuş sararmış bir sayfa. Köşesinde el yazısıyla ''D. Y. - 2022 Özgün Taslak'' ve kırmızı kalemle ''Adımı silersen bu oyun asla oynanmaz'' notu düşülmüş.',
+ 'clue_taslak.jpeg', 72, 20, 'document', 1),
+
+-- Işık ve Ses Kumanda Odası (room_id = 5)
+(9, 5, 'PERA-BULGU #03', 'Sabote Edilmiş Sigorta Panosu',
+ 'Elektrik kaçağında akımı anında kesmesi gereken kaçak akım rölesi siyah elektrik bandıyla sabitlenip devre dışı bırakılmış. Pano kapağının kenarında taze, kırmızı keçeli düzeltme kalemi mürekkebi lekesi var.',
+ 'clue_pano.jpeg', 38, 13, 'physical', 1),
+(10, 5, 'PERA-BULGU #04', 'Kartlı Kapı Giriş Kaydı',
+ 'Kumanda odasının dijital giriş listesi: Teknisyen Emre''nin kartı 21.05''te çıkış yapmış. Saat 21.38''de ise ''Yedek Yönetim Kartı'' ile odaya girilmiş ve 21.41''de çıkılmış.',
+ 'clue_kart_kaydi.jpeg', 66, 58, 'document', 1),
+
+-- Kulis ve Makyaj Odası (room_id = 6)
+(11, 6, 'PERA-BULGU #05', 'Kulis Görevlisinin İfadesi',
+ 'Kulis görevlisi, saat 21.15''te başrol oyuncusu Selin''in yönetmen odasından sinirle çıktığını; ancak 21.30''dan elektrikler kesilene kadar makyaj odasında kendisi ve kostümcüyle birlikte beklediğini doğruluyor.',
+ 'clue_kulis_tanik.jpeg', 48, 78, 'witness', 0),
+(12, 6, 'PERA-BULGU #06', 'İmzalanmamış Tehdit Notu',
+ 'Kulis aynasının kenarına sıkıştırılmış not: ''Yarın prömiyerde sahneye beni çıkarmazsan bütün basına gerçek yüzünü anlatırım!''',
+ 'clue_tehdit_notu.jpeg', 68, 33, 'document', 0),
+
+-- Kostüm ve Malzeme Deposu (room_id = 7)
+(13, 7, 'PERA-BULGU #07', 'Mürekkepli Kablo Soyucu',
+ 'Kostüm askılarının arkasındaki çöp kovasına atılmış yalıtımlı bir kablo soyucu. Sapında, sigorta panosundakiyle aynı kırmızı düzeltme kalemi mürekkebi bulaşmış.',
+ 'clue_kablo_soyucu.jpeg', 75, 45, 'physical', 1),
+(14, 7, 'PERA-BULGU #08', 'Arka Kapı Güvenlik Tanıklığı',
+ 'Arka kapı görevlisi, saat 21.35''te ışık teknisyeni Emre''yi elinde tiyatroya ait yedek projektör lensi kutusuyla dışarıdaki bir araçla konuşurken gördüğünü söylüyor.',
+ 'clue_arka_kapi.jpeg', 52, 80, 'witness', 0);
+
+-- ── ŞÜPHELİLER (ORTA - TARİHİ PERA SAHNESİ) ──────────────────────────────────
+INSERT INTO suspects (id, scenario_key, name, description, is_killer, motive, alibi) VALUES
+(4, 'medium_vaka', 'Emre Kaya',
+ 'Işık ve Ses Teknisyeni. Tiyatronun tüm elektrik ve sahne sisteminden sorumlu; ağır kumar borçları yüzünden zor durumda.',
+ 0,
+ 'Kumar borçları ve sahne elektrik sistemine tam erişimi.',
+ 'Saat 21.00''den elektrikler kesilene kadar kumanda odasından ayrılmadığını iddia ediyor.'),
+(5, 'medium_vaka', 'Selin Arslan',
+ 'Başrol Oyuncusu. Yıllardır Tarık''ın oyunlarında başrol oynuyor; prömiyer öncesi kadrodan çıkarılacağı konuşuluyor.',
+ 0,
+ 'Prömiyer öncesi başrolden çıkarılma tehlikesi.',
+ 'Akşam hiç tartışmadıklarını ve 21.30''dan itibaren makyaj odasında replik çalıştığını söylüyor.'),
+(6, 'medium_vaka', 'Kenan Demir',
+ 'Tiyatro Yapımcısı. Tiyatronun mali sorumlusu; salon borç altında ve oyun iptal olursa yüksek sigorta tazminatı alacak.',
+ 0,
+ 'Yüksek sigorta tazminatı ve mali çıkar çatışmaları.',
+ 'Oyunun tamamen Tarık''a ait olduğunu ve Yedek Yönetim Kartı''nın hep cebinde durduğunu öne sürüyor.'),
+(7, 'medium_vaka', 'Defne Yılmaz',
+ 'Yardımcı Yönetmen. Tarık Aksoy''un eski öğrencisi ve sağ kolu; provalar boyunca notlarını kırmızı keçeli kalemle tutuyor.',
+ 1,
+ '2022''de yazdığı özgün oyunun Tarık Aksoy tarafından çalınması ve sektörden silinme tehdidi.',
+ '21.30''dan beri sahne arkasında kırmızı kalemiyle prova notu aldığını, kumanda odasına veya depoya hiç gitmediğini söylüyor.');
+
+-- ── İFADELER (ORTA - TARİHİ PERA SAHNESİ) ────────────────────────────────────
+INSERT INTO statements (id, suspect_id, trigger_type, trigger_clue, content, is_lie) VALUES
+-- Emre Kaya (suspect_id = 4)
+(5, 4, 'initial', NULL,
+ 'Saat 21.00''den elektrikler kesilene kadar kumanda odasından bir saniye bile ayrılmadım. Tesisat eski olduğu için talihsiz bir kaza yaşandı, benim bir ihmalim yok.', 1),
+(6, 4, 'after_clue', 10,
+ 'Tamam, 21.05''te odadan çıktım! Borçlarımı kapatmak için depodaki yedek projektör lensini satacaktım, 21.35''te arka kapıdaydım. Güvenlik de beni gördü. Ama Tarık Bey''i ben öldürmedim! Bir de akşamdan beri alet çantamdaki kablo soyucuyu bulamıyorum, biri gizlice almış!', 0),
+
+-- Selin Arslan (suspect_id = 5)
+(7, 5, 'initial', NULL,
+ 'Tarık Bey ile aramızda hiçbir gerginlik yoktu, akşam da tartışmadık. Prova saatini beklerken makyaj odamda sessizce repliklerime çalışıyordum.', 1),
+(8, 5, 'after_clue', 12,
+ 'Doğru, 21.15''te çok sert tartıştık çünkü beni prömiyer öncesi kadrodan çıkarıp genç bir oyuncuyu alacaktı. Ama 21.30''dan elektrikler kesilene kadar kulis görevlisi yanımdaydı, sahneye hiç yaklaşmadım. Zaten Tarık''a asıl öfkeli olan ben değildim; sabah yardımcı yönetmen Defne ile bir senaryo dosyası yüzünden birbirlerine girdiler!', 0),
+
+-- Kenan Demir (suspect_id = 6)
+(9, 6, 'initial', NULL,
+ 'Bu oyun tamamen Tarık''ın kendi kaleminden çıkma bir başyapıttır; ekipte onunla çıkar çatışması yaşayan kimse yoktu. Yedek yönetim kartı da hep benim cebimdedir, kimsede olamaz.', 1),
+(10, 6, 'after_clue', 8,
+ 'Pekâlâ, oyunun aslında Defne''ye ait olduğunu biliyordum! Ama Tarık''ın adı bilet sattırıyordu, susması için Defne''ye baskı yaptık. Bir de... prova dökümlerini alması için akşamüstü Yedek Yönetim Kartımı Defne''ye ödünç vermiştim, henüz geri getirmedi!', 0),
+
+-- Defne Yılmaz (suspect_id = 7 - Katil)
+(11, 7, 'initial', NULL,
+ 'Tarık Hocam benim ustamdı, ona her şeyimi borçluyum. 21.30''dan beri sahne arkasında sadece kırmızı kalemimle prova notları alıyordum; kumanda odasına ya da kostüm deposuna hiç gitmedim, elektrik işinden de hiç anlamam.', 1),
+(12, 7, 'after_clue', 13,
+ 'O kablo soyucuyu hayatımda görmedim! Tiyatroda kırmızı keçeli kalem kullanan tek kişi ben değilim, beni böyle bir şeyle suçlayamazsınız!', 1);
+
+-- ── ÇELİŞKİLER (ORTA - TARİHİ PERA SAHNESİ) ──────────────────────────────────
+INSERT INTO contradictions (statement_id, clue_id, explanation) VALUES
+(5, 10, 'Kartlı kapı giriş kaydına göre Emre saat 21.05''te kumanda odasından çıkış yapmış; 21.00''den beri içeride kaldığı ifadesi yalan.'),
+(7, 12, 'Kulis aynasındaki tehdit notu, Selin''in Tarık Aksoy ile hiçbir gerginlik yaşamadığı yönündeki ilk ifadesini çürütüyor.'),
+(9, 8, 'Yırtık senaryo taslağındaki ''D. Y. - 2022 Özgün Taslak'' ibaresi, oyunun Tarık''a ait olduğu iddiasını yalanlıyor.'),
+(11, 13, 'Çöp kovasındaki kablo soyucunun sapında Defne''nin kullandığı kırmızı düzeltme kalemi mürekkebi bulundu; depoya gitmediği ifadesi çürüdü.'),
+(11, 9, 'Sabote edilmiş sigorta panosunun kapağında da Defne''nin kırmızı düzeltme kalemiyle aynı mürekkep lekesi var.');
