@@ -49,6 +49,31 @@ SCENARIO_EPILOGUES = {
         tehdit notu yazmıştı; ancak ikisinin de cinayetle bir ilgisi yoktu.
         """
     ),
+    "hard_vaka": dedent(
+        """
+        **Kurban:** Sir Alistair Croft (Ünlü Kaşif ve Antikacı)
+
+        **Olayın Gerçek Yüzü:**
+        Yıllarca çözdüğü antik kilit ve şifre sistemlerinin Sir Alistair Croft tarafından kendi
+        keşfi gibi Kraliyet Cemiyeti'ne tescillendiğini öğrenen özel asistan **Elias Vance**,
+        tarikat laneti süsü verilmiş kusursuz bir mekanik cinayet kurguladı. Sir Alistair'in
+        adada ölüme terk ettiği **Kaptan Julian Blackwood** ile anlaşarak, adadan getirilen
+        ölümcül tropik bitki özü dolu mühürlü kil çömleği ve çalınan eserin tam ağırlık
+        bilgisini (**412 gram**) temin etti.
+
+        Elias, gizli çalışma odasındaki cam fanusun tabanına basınca duyarlı pirinç bir yay
+        tuzağı yerleştirip çömleği bu mekanizmaya bağladı; suçu Dr. Graves'e yıkmak için de
+        revirden çaldığı **Ouroboros rozetini** masaya bıraktı. Gece yarısı gönderilen sahte
+        tarikat uyarı notuyla paniğe kapılan Sir Alistair, içeriden üç sürgüyle kilitlediği
+        odada eseri korumak için fanustan kaldırdığı an mühür kırıldı ve ölümcül gazı
+        soluyarak hayatını kaybetti.
+
+        **Kaptan Blackwood** arka kapıdan yalnızca eseri geri almak için beklemiş, **Dr. Graves**
+        şantaj korkusuyla gizli cemiyet üyeliğini saklamış, **Lady Beatrice** ise sahte kimliği
+        ifşa olmasın diye gece yarısı Fransa'ya kaçmaya çalışmıştı; ancak cinayetin beyni ve
+        tetikleyicisi **Elias Vance**'ti.
+        """
+    ),
 }
 
 RANKS = {3: "BAŞKOMİSER", 2: "KOMİSER", 1: "DEDEKTİF", 0: "ÇAYLAK"}
