@@ -9,6 +9,17 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
+## Testler
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+Testler her seferinde geçici bir veritabanı kullanır; `data/game.db` dosyasına dokunmaz.
+PR açmadan önce testlerin geçtiğinden emin olun. Testler her PR'da ve `dev`/`main`'e her push'ta
+GitHub Actions ile Python 3.9 ve 3.12'de otomatik olarak da çalışır (`.github/workflows/tests.yml`).
+
 ## Geliştirici Branch Kuralları
 
 | Dal | Amaç |

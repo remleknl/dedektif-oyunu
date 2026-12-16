@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+data/game.db
+.env
+.DS_Store
+
+# Editör çalışma alanı dosyaları (kişisel)
+*.code-workspace
