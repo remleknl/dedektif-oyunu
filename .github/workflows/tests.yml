@@ -1,0 +1,21 @@
+name: Testler
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.9: ekipte kullanılan macOS sistem Python'u; 3.12: güncel sürüm.
+        # GitHub'ın Ubuntu makinelerinde 3.9 artık yok, bu yüzden resmi Python imajları kullanılıyor.
+        python-version: ["3.9", "3.12"]
+    container: python:${{ matrix.python-version }}-slim
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --no-cache-dir -r requirements-dev.txt
+      - run: python -m pytest -q

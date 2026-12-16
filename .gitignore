@@ -3,3 +3,6 @@ __pycache__/
 data/game.db
 .env
 .DS_Store
+
+# Editör çalışma alanı dosyaları (kişisel)
+*.code-workspace
