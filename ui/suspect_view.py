@@ -235,13 +235,9 @@ def render_suspect_view(session_id: int, scenario_key: str | None = None):
                 st.write("")
                 continue
 
-            # Sorgulama kaydı ve Yüzleştirme alanı
-            with st.expander(f"⚖️ İfade #{idx:02d} üzerine sorgula / kanıtla yüzleştir"):
-                if st.button("📝 Bu İfadeyi Sorgu Kaydına Ekle", key=f"interrogate_{stmt_id}"):
-                    interrogation.interrogate(session_id, selected_suspect["id"], stmt_id)
-                    st.toast("Sorgulama kaydedildi!", icon="📝")
-
-                st.markdown("**Kanıtla Yüzleştir:**")
+            # Yüzleştirme alanı: oyunun ana mekaniği, bu yüzden her zaman görünür.
+            with st.container(border=True):
+                st.markdown(f"**⚡ İfade #{idx:02d}: delille yüzleştir**")
                 if not collected_clues:
                     st.warning("Yüzleştirme yapabilmek için önce odalardan kanıt toplamalısınız.")
                 else:

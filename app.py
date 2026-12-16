@@ -21,8 +21,9 @@ from db.db import get_clue, get_connection, get_room, get_session, get_suspect, 
 from engine.clue_engine import get_collected_clues
 from engine.contradiction import get_caught_contradictions
 from ui.accusation_view import show_accusation
+from ui.game_guide import brief_needed, render_brief_screen, render_hud
 from ui.notebook import render_notebook
-from ui.room_view import render_room_view
+from ui.room_view import render_case_sidebar, render_room_view
 from ui.start_view import render_start_screen
 from ui.suspect_view import render_suspect_view
 
@@ -371,6 +372,20 @@ def show_game():
     if st.session_state.get("game_tab") not in GAME_TABS:
         st.session_state.game_tab = GAME_TABS[0]
 
+    # Yeni vakada önce tam ekran brifing; oyun alanı ancak "Soruşturmaya Başla"dan sonra açılır.
+    if brief_needed(session_id):
+        render_brief_screen(session_id, scenario_slug)
+        return
+
+    render_hud(
+        session_id,
+        scenario_slug,
+        tabs=GAME_TABS,
+        current_tab=st.session_state.game_tab,
+        step_tabs={"room": GAME_TABS[0], "suspects": GAME_TABS[1], "accuse": GAME_TABS[3]},
+        reference_tab=GAME_TABS[2],
+    )
+
     tab = st.radio(
         "Bölüm",
         GAME_TABS,
@@ -387,6 +402,8 @@ def show_game():
         render_notebook(session_id)
     else:
         show_accusation()
+
+    render_case_sidebar(session_id, scenario_slug)
 
 
 # Senaryoya özel kapanış metinleri. Katilin adı her zaman veritabanından
