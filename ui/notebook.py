@@ -26,185 +26,72 @@ class NotebookUI:
         """room_view.py ile uyumlu koyu noir dedektif not defteri stilleri."""
         st.markdown("""
             <style>
-            @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap');
-
-            .notebook-header {
-                background: linear-gradient(90deg, rgba(20, 24, 33, 0.95) 0%, rgba(30, 36, 48, 0.88) 100%);
-                border: 1px solid rgba(212, 175, 55, 0.45);
-                border-left: 6px solid #d4af37;
-                border-radius: 10px;
-                padding: 16px 22px;
-                margin-bottom: 18px;
-                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-            }
+            /* Not defteri: mantar pano üzerinde kâğıt fişler */
+            .notebook-header { text-align: center; margin: 4px 0 16px 0; }
             .notebook-header-title {
-                font-family: 'Cinzel', serif;
-                font-size: 24px;
-                font-weight: 700;
-                color: #f6e05e;
-                letter-spacing: 1.4px;
-                margin-bottom: 4px;
+                font-family: 'Cinzel', serif; font-weight: 900; font-size: 32px; color: #f6e05e;
+                letter-spacing: 3px; text-shadow: 0 2px 18px rgba(212,175,55,0.25);
             }
-            .notebook-header-sub {
-                color: #a0aec0;
-                font-size: 14px;
-            }
+            .notebook-header-sub { color: #a0aec0; font-size: 14.5px; margin-top: 4px; }
 
             .notebook-banner {
-                background: linear-gradient(90deg, rgba(20, 24, 33, 0.95) 0%, rgba(30, 36, 48, 0.85) 100%);
-                border: 1px solid rgba(212, 175, 55, 0.4);
-                border-left: 5px solid #d4af37;
-                border-radius: 10px;
-                padding: 14px 20px;
-                margin-bottom: 14px;
-                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+                background: rgba(18,22,31,0.92); border: 1px solid rgba(212,175,55,0.25);
+                border-left: 5px solid #d4af37; border-radius: 10px; padding: 12px 18px; margin: 10px 0 14px 0;
             }
-            .notebook-banner-title {
-                font-family: 'Cinzel', serif;
-                font-size: 17px;
-                font-weight: 700;
-                color: #f6e05e;
-                margin-bottom: 4px;
-            }
-            .notebook-banner-sub {
-                font-size: 13px;
-                color: #cbd5e0;
-            }
+            .notebook-banner-title { font-family: 'Cinzel', serif; font-weight: 800; color: #f6e05e;
+                                     letter-spacing: 2px; font-size: 15px; }
+            .notebook-banner-sub { color: #cbd5e0; font-size: 13.5px; margin-top: 2px; }
 
             .nb-stat-card {
-                background: rgba(18, 22, 30, 0.9);
-                border: 1px solid rgba(212, 175, 55, 0.3);
-                border-radius: 10px;
-                padding: 12px 16px;
-                text-align: center;
-                margin-bottom: 14px;
+                text-align: center; padding: 14px 10px; border-radius: 12px;
+                background: linear-gradient(180deg, #1b2130 0%, #121620 100%);
+                border: 1px solid rgba(212,175,55,0.28); box-shadow: 0 10px 24px rgba(0,0,0,0.45);
             }
-            .nb-stat-value {
-                font-family: 'Cinzel', serif;
-                font-size: 26px;
-                font-weight: 700;
-                color: #f6e05e;
-                line-height: 1.2;
-            }
-            .nb-stat-label {
-                font-size: 12px;
-                color: #a0aec0;
-                letter-spacing: 0.6px;
-                text-transform: uppercase;
-                margin-top: 4px;
-            }
+            .nb-stat-value { font-family: 'Cinzel', serif; font-weight: 900; font-size: 34px; color: #f6e05e; }
+            .nb-stat-label { color: #a0aec0; font-size: 12px; letter-spacing: 1px; }
 
+            /* Delil fişi: iğnelenmiş kâğıt */
             .nb-clue-card {
-                background: linear-gradient(145deg, rgba(23, 28, 38, 0.94) 0%, rgba(14, 17, 24, 0.96) 100%);
-                border: 1px solid rgba(212, 175, 55, 0.25);
-                border-radius: 12px;
-                padding: 16px 18px;
-                margin-bottom: 12px;
-                box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
-                transition: all 0.25s ease;
+                position: relative; margin: 16px 4px 14px 4px; padding: 20px 20px 16px 20px;
+                background:
+                    repeating-linear-gradient(0deg, rgba(0,0,0,0.03) 0 1px, transparent 1px 24px),
+                    radial-gradient(ellipse at 30% 20%, #f4ead1 0%, #ece0c2 60%, #d9c9a3 100%);
+                color: #2b2118; border-radius: 3px;
+                box-shadow: 0 14px 30px rgba(0,0,0,0.55), inset 0 0 30px rgba(120,90,40,0.15);
+                transform: rotate(-0.6deg);
             }
-            .nb-clue-card:hover {
-                border-color: rgba(212, 175, 55, 0.65);
-                transform: translateY(-2px);
+            .nb-clue-card:nth-child(even) { transform: rotate(0.6deg); }
+            .nb-clue-card::before {
+                content: ""; position: absolute; top: -9px; left: 50%; width: 18px; height: 18px; margin-left: -9px;
+                border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fc8181, #9b2c2c);
+                box-shadow: 0 3px 6px rgba(0,0,0,0.5);
             }
-            .nb-clue-card-key {
-                border: 1px solid rgba(246, 224, 94, 0.55);
-                box-shadow: 0 8px 24px rgba(212, 175, 55, 0.14);
+            .nb-clue-card-key { box-shadow: 0 14px 30px rgba(0,0,0,0.55), inset 0 0 0 2px rgba(212,175,55,0.55); }
+            .nb-badge-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+            .clue-type-badge, .key-clue-badge, .room-tag-badge {
+                font-size: 10.5px; font-weight: 700; letter-spacing: 1px; padding: 2px 8px; border-radius: 999px;
             }
-            .nb-badge-row {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 6px;
-                margin-bottom: 10px;
-            }
-            .clue-type-badge {
-                display: inline-block;
-                padding: 3px 10px;
-                border-radius: 6px;
-                font-size: 12px;
-                font-weight: 600;
-                letter-spacing: 0.4px;
-            }
-            .key-clue-badge {
-                display: inline-block;
-                background: rgba(212, 175, 55, 0.22);
-                color: #f6e05e;
-                border: 1px solid #d4af37;
-                padding: 3px 10px;
-                border-radius: 6px;
-                font-size: 12px;
-                font-weight: 700;
-            }
-            .room-tag-badge {
-                display: inline-block;
-                background: rgba(79, 209, 197, 0.15);
-                color: #81e6d9;
-                border: 1px solid rgba(79, 209, 197, 0.45);
-                padding: 3px 9px;
-                border-radius: 6px;
-                font-size: 11px;
-                font-weight: 600;
-            }
-            .nb-clue-title {
-                font-family: 'Cinzel', serif;
-                font-size: 18px;
-                font-weight: 700;
-                color: #ffffff;
-                margin-bottom: 6px;
-            }
-            .nb-clue-desc {
-                font-size: 13px;
-                color: #cbd5e0;
-                line-height: 1.55;
-            }
+            .clue-type-badge { filter: saturate(0.6) brightness(0.55); }
+            .key-clue-badge { color: #7a5c2e; border: 1px solid #b8962e; background: rgba(212,175,55,0.18); }
+            .room-tag-badge { color: #4a3b2a; border: 1px solid rgba(74,59,42,0.4); }
+            .nb-clue-title { font-family: 'Cinzel', serif; font-weight: 900; font-size: 18px; color: #2b2118; margin-bottom: 6px; }
+            .nb-clue-desc { font-family: 'Special Elite', monospace; font-size: 14.5px; line-height: 1.6; color: #2b2118; }
 
+            /* Çelişki kaydı */
             .nb-contradiction-card {
-                background: linear-gradient(145deg, rgba(36, 18, 22, 0.94) 0%, rgba(18, 12, 15, 0.96) 100%);
-                border: 1px solid rgba(229, 62, 62, 0.45);
-                border-left: 5px solid #e53e3e;
-                border-radius: 12px;
-                padding: 16px 20px;
-                margin-bottom: 14px;
-                box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+                position: relative; margin: 12px 0; padding: 16px 20px 14px 20px; border-radius: 10px;
+                background: linear-gradient(180deg, #2a1717 0%, #1a1010 100%);
+                border: 1px solid rgba(229,62,62,0.55);
             }
-            .nb-contradiction-tag {
-                font-size: 11px;
-                font-weight: 700;
-                letter-spacing: 1.2px;
-                color: #fc8181;
-                text-transform: uppercase;
-                margin-bottom: 8px;
-            }
-            .nb-statement-quote {
-                background: rgba(255, 255, 255, 0.04);
-                border-left: 3px solid #a0aec0;
-                padding: 8px 12px;
-                border-radius: 4px;
-                font-style: italic;
-                color: #e2e8f0;
-                font-size: 14px;
-                margin-bottom: 10px;
-            }
-            .nb-contradiction-meta {
-                font-size: 13px;
-                color: #f6e05e;
-                margin-bottom: 8px;
-            }
-            .nb-contradiction-exp {
-                font-size: 13.5px;
-                color: #fed7d7;
-                line-height: 1.55;
-            }
+            .nb-contradiction-tag { font-family: 'Special Elite', monospace; color: #fc8181; letter-spacing: 3px; font-size: 12px; }
+            .nb-statement-quote { font-family: 'Special Elite', monospace; font-size: 16px; color: #cbd5e0; margin: 6px 0;
+                                  text-decoration: line-through rgba(252,129,129,0.5); }
+            .nb-contradiction-meta { color: #f6e05e; font-size: 13.5px; }
+            .nb-contradiction-exp { color: #e2e8f0; font-size: 13.5px; line-height: 1.55; margin-top: 4px; }
 
             .nb-empty-box {
-                background: rgba(18, 22, 30, 0.82);
-                border: 1px dashed rgba(212, 175, 55, 0.35);
-                border-radius: 10px;
-                padding: 24px 20px;
-                text-align: center;
-                color: #a0aec0;
-                font-size: 14px;
-                margin-top: 8px;
+                background: rgba(18,22,30,0.82); border: 1px dashed rgba(212,175,55,0.35); border-radius: 10px;
+                padding: 24px 20px; text-align: center; color: #a0aec0; font-size: 14px; margin-top: 8px;
             }
             </style>
         """, unsafe_allow_html=True)
@@ -492,17 +379,17 @@ class NotebookUI:
 
         clues = self._fetch_collected_clues(sid)
         contradictions = self._fetch_caught_contradictions(sid)
-        key_count = sum(1 for c in clues if bool(c.get("is_key_clue", False)))
 
         st.markdown("""
             <div class="notebook-header">
                 <div class="notebook-header-title">📓 DEDEKTİF NOT DEFTERİ</div>
                 <div class="notebook-header-sub">
-                    Toplanan tüm delilleri inceleyin, anahtar ipuçlarını takip edin ve yakaladığınız çelişkileri karşılaştırın.
+                    Topladığın delilleri ve yakaladığın yalanları burada gözden geçir. Suçlamadan önce bir kez daha düşün.
                 </div>
             </div>
         """, unsafe_allow_html=True)
 
+        rooms_seen = len({c.get("room_id") for c in clues if c.get("room_id") is not None})
         s1, s2, s3 = st.columns(3)
         with s1:
             st.markdown(f"""
@@ -514,8 +401,8 @@ class NotebookUI:
         with s2:
             st.markdown(f"""
                 <div class="nb-stat-card">
-                    <div class="nb-stat-value">{key_count}</div>
-                    <div class="nb-stat-label">🔑 Anahtar İpucu</div>
+                    <div class="nb-stat-value">{rooms_seen}</div>
+                    <div class="nb-stat-label">📍 Delil Bulunan Mekân</div>
                 </div>
             """, unsafe_allow_html=True)
         with s3:
@@ -532,7 +419,8 @@ class NotebookUI:
         ])
 
         with tab_clues:
-            self.show_collected_clues(session_id=sid, show_summary=True)
+            # Senaryoda her delil "anahtar" işaretli olduğundan oran özeti bir şey anlatmıyor
+            self.show_collected_clues(session_id=sid, show_summary=False)
 
         with tab_contradictions:
             self.list_caught_contradictions(session_id=sid)
