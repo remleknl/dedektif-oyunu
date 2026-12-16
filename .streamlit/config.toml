@@ -1,0 +1,11 @@
+# Oyunun arayüzü koyu renkli tasarlandı. Tema sabitlenmezse Streamlit tarayıcının
+# açık temasını kullanır; etiketler koyu gri, giriş kutuları beyaz kalır ve okunmaz.
+[theme]
+base = "dark"
+primaryColor = "#d4af37"
+backgroundColor = "#0b0e14"
+secondaryBackgroundColor = "#1a1f2b"
+textColor = "#e2e8f0"
+
+[browser]
+gatherUsageStats = false
