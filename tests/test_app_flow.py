@@ -25,10 +25,10 @@ def _button(at, label):
 
 def _logged_in_app():
     with db.get_connection() as conn:
-        auth.register_user(conn, "dedektif1", "d1@ornek.com", "sifre123")
+        auth.register_user(conn, "dedektif1", "d1@ornek.com", "Sifre123")
     at = _run(AppTest.from_file(APP))
     at.text_input[0].input("dedektif1")
-    at.text_input[1].input("sifre123")
+    at.text_input[1].input("Sifre123")
     return _run(_button(at, "Giriş Yap").click())
 
 
@@ -43,8 +43,8 @@ def test_register_from_ui(fresh_db):
     at = _run(AppTest.from_file(APP))
     at.text_input[2].input("yeni_dedektif")
     at.text_input[3].input("yeni@ornek.com")
-    at.text_input[4].input("sifre123")
-    at.text_input[5].input("sifre123")
+    at.text_input[4].input("Sifre123")
+    at.text_input[5].input("Sifre123")
     at = _run(_button(at, "Profil Oluştur").click())
     assert any("başarıyla" in s.value for s in at.success)
 
@@ -144,7 +144,7 @@ def test_brief_skipped_when_resuming(fresh_db):
 
     resumed = _run(AppTest.from_file(APP))  # yeni tarayıcı oturumu
     resumed.text_input[0].input("dedektif1")
-    resumed.text_input[1].input("sifre123")
+    resumed.text_input[1].input("Sifre123")
     resumed = _run(_button(resumed, "Giriş Yap").click())
     resumed = _run(_button(resumed, "Kaldığın Yerden Devam Et").click())
     assert resumed.radio(key="game_tab")

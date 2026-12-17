@@ -59,13 +59,14 @@ def test_hard_scenario_coordinates_and_key_clues_valid(fresh_db):
 
 
 def test_hard_scenario_image_assets_exist_on_disk(fresh_db):
-    """Zor senaryodaki kapak, oda ve delil görsellerinin assets/ klasöründe var olduğunu doğrular."""
+    """Zor senaryodaki kapak, oda, ambiyans sesleri ve delil görsellerinin assets/ klasöründe var olduğunu doğrular."""
     scenario = db.get_scenario_by_slug("hard_vaka")
     assert (ASSETS_DIR / scenario["cover_image"]).is_file()
 
     rooms = clue_engine.get_rooms("hard_vaka")
     for room in rooms:
         assert (ASSETS_DIR / room["image_path"]).is_file()
+        assert (ASSETS_DIR / room["ambient_path"]).is_file()
 
     with db.get_connection() as conn:
         all_clues = conn.execute(
