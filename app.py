@@ -1,5 +1,6 @@
 import os
 import sys
+from pathlib import Path
 
 import streamlit as st
 
@@ -22,7 +23,14 @@ from ui.suspect_view import render_suspect_view
 from ui.theme import apply_base_theme, esc
 from ui.title_view import render_title_screen
 
-st.set_page_config(page_title="Dedektif", page_icon="🕵️", layout="wide", initial_sidebar_state="collapsed")
+FAVICON_PATH = Path(__file__).parent / "assets" / "favicon.png"
+
+st.set_page_config(
+    page_title="Dedektif: Vaka Arşivi",
+    page_icon=str(FAVICON_PATH) if FAVICON_PATH.exists() else "🕵️",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 
 init_db(seed=True)
 apply_base_theme()
@@ -130,7 +138,7 @@ def _logout():
 def show_home(user: dict):
     c_brand, c_badge, c_out = st.columns([5, 2.2, 1], vertical_alignment="center")
     with c_brand:
-        st.markdown('<div class="g-title" style="font-size:26px">🕵️ DEDEKTİF</div>', unsafe_allow_html=True)
+        st.markdown('<div class="g-title" style="font-size:26px">🕵️ DEDEKTİF: VAKA ARŞİVİ</div>', unsafe_allow_html=True)
     with c_badge:
         st.markdown(
             f'<div class="g-panel" style="padding:8px 14px; text-align:right">'
