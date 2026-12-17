@@ -208,16 +208,16 @@ INSERT INTO contradictions (statement_id, clue_id, explanation) VALUES
 INSERT INTO rooms (id, scenario_key, name, description, image_path, ambient_path, volume) VALUES
 (8, 'hard_vaka', 'Gizli Çalışma Odası (Bodrum)',
  'İçeriden üç ağır demir sürgüyle kilitlenmiş bodrum odası. Masanın ortasında kapağı açık boş cam fanus, yanında paslı bir rozet ve havada hafif acı badem kokusu var.',
- 'room_gizli_oda.jpeg', 'manor_cellar_ambient.mp3', 0.00005),
+ 'room_gizli_oda.jpeg', 'hard_room_study.mp3', 0.00005),
 (9, 'hard_vaka', 'Kriptografi ve Arşiv Odası',
  'Antik tablet kopyaları, şifre çözme defterleri ve mekanik kilit çizimleriyle dolu çalışma alanı. Kriptograf Elias Vance''in masası burada.',
- 'room_arsiv.jpeg', 'clockwork_ambient.mp3', 0.00005),
+ 'room_arsiv.jpeg', 'hard_room_archive.mp3', 0.00005),
 (10, 'hard_vaka', 'Dr. Graves''in Reviri ve Laboratuvarı',
  'Kimya şişeleri, damıtma düzenekleri, tıbbi kayıtlar ve kilitli nadir eser vitrinlerinin bulunduğu özel muayene odası.',
- 'room_revir.jpeg', 'lab_ambient.mp3', 0.00005),
+ 'room_revir.jpeg', 'hard_room_infirmary.mp3', 0.00005),
 (11, 'hard_vaka', 'Arka Avlu ve Liman Geçidi',
  'Londra sisinin çöktüğü taş avlu. Yağmurla ıslanmış bahçe yolu, malikânenin arka servis kapısı ve limana açılan demir geçit.',
- 'room_arka_avlu.jpeg', 'london_fog_ambient.mp3', 0.00005);
+ 'room_arka_avlu.jpeg', 'rain_ambient.mp3', 0.00005);
 
 -- ── İPUÇLARI (ZOR - CROFT MALİKÂNESİ) ────────────────────────────────────────
 INSERT INTO clues (id, room_id, ref_code, name, description, image_path, pos_top, pos_left, clue_type, is_key_clue) VALUES
