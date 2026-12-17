@@ -106,28 +106,28 @@ def test_old_schema_database_is_rebuilt(tmp_path, monkeypatch):
 
 def test_register_login_and_duplicate(fresh_db):
     with db.get_connection() as conn:
-        assert auth.register_user(conn, "dedektif", "d@ornek.com", "sifre123")[0]
-        ok, msg = auth.register_user(conn, "dedektif", "x@ornek.com", "sifre123")
+        assert auth.register_user(conn, "dedektif", "d@ornek.com", "Sifre123")[0]
+        ok, msg = auth.register_user(conn, "dedektif", "x@ornek.com", "Sifre123")
         assert not ok and "kullanıcı adı" in msg.lower()
-        user, _ = auth.login_user(conn, "D@ORNEK.COM", "sifre123")
+        user, _ = auth.login_user(conn, "D@ORNEK.COM", "Sifre123")
         assert user and user["username"] == "dedektif"
         assert auth.login_user(conn, "dedektif", "yanlis")[0] is None
 
 
 def test_password_reset_code_single_use(fresh_db):
     with db.get_connection() as conn:
-        auth.register_user(conn, "dedektif", "d@ornek.com", "sifre123")
+        auth.register_user(conn, "dedektif", "d@ornek.com", "Sifre123")
         code, _ = auth.create_reset_code(conn, "d@ornek.com")
         assert code and len(code) == 6
-        assert auth.reset_password_with_code(conn, "d@ornek.com", code, "yeni123")[0]
-        assert not auth.reset_password_with_code(conn, "d@ornek.com", code, "baska123")[0]
-        assert auth.login_user(conn, "dedektif", "yeni123")[0]
+        assert auth.reset_password_with_code(conn, "d@ornek.com", code, "Yeni1234")[0]
+        assert not auth.reset_password_with_code(conn, "d@ornek.com", code, "Baska123")[0]
+        assert auth.login_user(conn, "dedektif", "Yeni1234")[0]
 
 
 def test_resume_and_restart_session(fresh_db):
     with db.get_connection() as conn:
-        auth.register_user(conn, "dedektif", "d@ornek.com", "sifre123")
-        uid = auth.login_user(conn, "dedektif", "sifre123")[0]["id"]
+        auth.register_user(conn, "dedektif", "d@ornek.com", "Sifre123")
+        uid = auth.login_user(conn, "dedektif", "Sifre123")[0]["id"]
         assert not auth.has_active_session(conn, uid, "easy_karaca")
         first, resumed = auth.get_or_create_user_session(conn, uid, "dedektif", "easy_karaca")
         assert not resumed
@@ -139,8 +139,8 @@ def test_resume_and_restart_session(fresh_db):
 
 def test_login_token_roundtrip_and_revoke(fresh_db):
     with db.get_connection() as conn:
-        auth.register_user(conn, "dedektif", "d@ornek.com", "sifre123")
-        uid = auth.login_user(conn, "dedektif", "sifre123")[0]["id"]
+        auth.register_user(conn, "dedektif", "d@ornek.com", "Sifre123")
+        uid = auth.login_user(conn, "dedektif", "Sifre123")[0]["id"]
         token = auth.issue_login_token(uid)
         assert auth.resolve_login_token(conn, token)["id"] == uid
         assert auth.resolve_login_token(conn, "sahte") is None

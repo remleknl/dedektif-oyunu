@@ -44,7 +44,7 @@ def _build_carousel_css(slide_count: int, seconds_per_slide: int = 5) -> str:
     overflow: hidden;
     border-radius: 16px;
     margin-bottom: 26px;
-    min-height: 345px;
+    min-height: 365px;
     border: 1px solid rgba(212,175,55,0.35);
     box-shadow: 0 30px 70px rgba(0,0,0,0.8);
     background: #0d1017;
@@ -56,7 +56,7 @@ def _build_carousel_css(slide_count: int, seconds_per_slide: int = 5) -> str:
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    padding: 34px 40px;
+    padding: 76px 40px 36px 40px;
     background-size: cover;
     background-position: center 40%;
     transition: opacity 0.6s ease;
@@ -70,8 +70,8 @@ def _build_carousel_css(slide_count: int, seconds_per_slide: int = 5) -> str:
     inset: 0;
     background: linear-gradient(
         180deg,
-        rgba(10,12,16,0.18) 0%,
-        rgba(10,12,16,0.68) 52%,
+        rgba(10,12,16,0.22) 0%,
+        rgba(10,12,16,0.70) 52%,
         rgba(10,12,16,0.97) 100%
     );
 }}
@@ -112,14 +112,15 @@ def _build_carousel_css(slide_count: int, seconds_per_slide: int = 5) -> str:
     border-radius: 999px;
 }}
 .title-logo {{
-    font-size: 52px;
-    margin-top: 6px;
+    font-size: 48px;
+    line-height: 1.12;
+    margin-top: 8px;
 }}
 .title-tag {{
     font-family: 'Special Elite', monospace;
     color: #e2e8f0;
-    font-size: 16.5px;
-    letter-spacing: 0.6px;
+    font-size: 16px;
+    letter-spacing: 0.5px;
     margin-top: 10px;
     max-width: 820px;
     line-height: 1.5;
@@ -129,16 +130,17 @@ def _build_carousel_css(slide_count: int, seconds_per_slide: int = 5) -> str:
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
 }}
 .hero-lvl {{
     font-weight: 800;
     letter-spacing: 2px;
     font-size: 11px;
-    padding: 2px 10px;
+    padding: 3px 10px;
     border-radius: 999px;
     border: 1px solid currentColor;
     background: rgba(10,12,16,0.65);
+    line-height: 1.2;
 }}
 .hero-dots {{
     position: absolute;
@@ -202,11 +204,7 @@ def render_title_screen() -> None:
         lvl = esc(sc.get("level") or "KOLAY")
         lvl_clr = level_color(sc.get("level") or "KOLAY")
         is_ready = bool(sc.get("is_ready"))
-        eyebrow = (
-            "FIRTINALI BİR GECE · BİR CESET · ÜÇ ŞÜPHELİ"
-            if idx == 0
-            else ("DOSYA AÇIK · SORUŞTURMAYA HAZIR" if is_ready else "MÜHÜRLÜ DOSYA · ÇOK YAKINDA")
-        )
+        eyebrow = "DOSYA AÇIK · SORUŞTURMAYA HAZIR" if is_ready else "MÜHÜRLÜ DOSYA · ÇOK YAKINDA"
         dots_html = "".join(
             f'<span class="hero-dot {"active" if d == idx else ""}"></span>'
             for d in range(len(slides))
@@ -276,7 +274,7 @@ def _register_form() -> None:
     with st.form("register_form", clear_on_submit=True, border=False):
         reg_username = st.text_input("Kullanıcı Adı (en az 3 karakter)")
         reg_email = st.text_input("E-posta Adresi")
-        reg_password = st.text_input("Şifre (en az 6 karakter)", type="password")
+        reg_password = st.text_input("Şifre (en az 8 karakter, büyük/küçük harf ve rakam)", type="password")
         reg_password_2 = st.text_input("Şifre Tekrar", type="password")
         reg_submitted = st.form_submit_button("Profil Oluştur", width="stretch", type="primary")
 
@@ -300,17 +298,15 @@ def _reset_form() -> None:
         with get_connection() as conn:
             code, msg = create_reset_code(conn, reset_email)
         if code:
-            st.session_state["last_reset_code"] = code
             st.success(msg)
-            st.info(f"Doğrulama kodun: **{code}** (10 dakika geçerli)")
         else:
             st.error(msg)
 
-    st.caption("2. Adım: 6 haneli kodu ve yeni şifreni girerek şifreni güncelle.")
+    st.caption("2. Adım: E-postana gelen 6 haneli kodu ve yeni şifreni girerek şifreni güncelle.")
     with st.form("reset_confirm_form", clear_on_submit=True, border=False):
         confirm_email = st.text_input("E-posta Adresi", value=reset_email)
         code_input = st.text_input("6 Haneli Kod", max_chars=6)
-        new_pw = st.text_input("Yeni Şifre (en az 6 karakter)", type="password")
+        new_pw = st.text_input("Yeni Şifre (en az 8 karakter, büyük/küçük harf ve rakam)", type="password")
         new_pw_2 = st.text_input("Yeni Şifre Tekrar", type="password")
         confirm_btn = st.form_submit_button("Şifreyi Güncelle", width="stretch")
 
@@ -321,7 +317,6 @@ def _reset_form() -> None:
             with get_connection() as conn:
                 ok, msg = reset_password_with_code(conn, confirm_email, code_input, new_pw)
             if ok:
-                st.session_state.pop("last_reset_code", None)
                 st.success(msg)
             else:
                 st.error(msg)
