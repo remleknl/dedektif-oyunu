@@ -21,13 +21,20 @@ from ui.theme import asset_b64, esc, level_color, raw_html
 
 _CSS = """
 <style>
-.archive-head { display: flex; align-items: flex-end; justify-content: space-between; margin: 6px 0 18px 0; }
-.archive-head .g-title { font-size: 40px; }
+.archive-head { display: flex; align-items: flex-end; justify-content: space-between; margin: 0 0 12px 0; }
+.archive-head .g-title { font-size: 32px; }
 .folder {
-    position: relative; margin-top: 18px; border-radius: 4px 12px 12px 12px;
+    position: relative;
+    margin-top: 14px;
+    margin-bottom: 10px;
+    border-radius: 4px 12px 12px 12px;
     background: linear-gradient(180deg, #2a2218 0%, #1c1711 100%);
-    border: 1px solid rgba(212,175,55,0.30); box-shadow: 0 18px 40px rgba(0,0,0,0.6);
+    border: 1px solid rgba(212,175,55,0.30);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.6);
     transition: transform .18s ease, border-color .18s ease;
+    display: flex;
+    flex-direction: column;
+    height: 430px;
 }
 .folder:hover { transform: translateY(-4px) rotate(-0.3deg); border-color: rgba(246,224,94,0.7); }
 .folder.selected { border-color: #f6e05e; box-shadow: 0 0 0 2px rgba(246,224,94,0.35), 0 18px 40px rgba(0,0,0,0.6); }
@@ -38,7 +45,7 @@ _CSS = """
     color: #d4af37; letter-spacing: 2px;
 }
 .folder-cover {
-    position: relative; height: 190px; margin: 10px 10px 0 10px; border-radius: 6px;
+    position: relative; height: 150px; min-height: 150px; margin: 8px 8px 0 8px; border-radius: 6px;
     background-size: cover; background-position: center; overflow: hidden;
     filter: saturate(0.85);
 }
@@ -49,16 +56,33 @@ _CSS = """
     display: flex; align-items: center; justify-content: center;
 }
 .folder-cover .stamp { position: absolute; z-index: 2; font-size: 20px; }
-.folder-body { padding: 14px 16px 16px 16px; }
-.folder-title { font-family: 'Cinzel', serif; font-weight: 800; color: #f6e05e; font-size: 19px; line-height: 1.25; }
-.folder-sum { font-family: 'Special Elite', monospace; color: #cbd5e0; font-size: 13.5px; line-height: 1.55;
-              margin-top: 8px; min-height: 84px; }
-.folder-meta { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 12px; color: #a0aec0; }
-.lvl { font-weight: 800; letter-spacing: 2px; font-size: 11px; padding: 2px 10px; border-radius: 999px;
+.folder-body {
+    padding: 12px 14px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+.folder-title {
+    font-family: 'Cinzel', serif; font-weight: 800; color: #f6e05e;
+    font-size: 17px; line-height: 1.25; min-height: 44px;
+}
+.folder-sum {
+    font-family: 'Special Elite', monospace; color: #cbd5e0;
+    font-size: 12.5px; line-height: 1.45; margin-top: 6px; flex: 1;
+}
+.folder-meta {
+    display: flex; gap: 8px; align-items: center; margin-top: 10px;
+    font-size: 11.5px; color: #a0aec0;
+}
+.lvl { font-weight: 800; letter-spacing: 2px; font-size: 10.5px; padding: 2px 10px; border-radius: 999px;
        border: 1px solid currentColor; }
-.selected-bar { margin-top: 26px; padding: 16px 20px; }
-.selected-bar .g-eyebrow { font-size: 12px; }
-.selected-bar .sel-title { font-family: 'Cinzel', serif; font-size: 22px; color: #f6e05e; font-weight: 800; }
+.selected-bar {
+    margin-top: 14px;
+    margin-bottom: 10px;
+    padding: 12px 18px;
+}
+.selected-bar .g-eyebrow { font-size: 11px; }
+.selected-bar .sel-title { font-family: 'Cinzel', serif; font-size: 19px; color: #f6e05e; font-weight: 800; }
 </style>
 """
 
@@ -95,8 +119,8 @@ def render_start_screen(user_id: int) -> tuple[str | None, bool]:
     Vaka arşivini çizer.
 
     Oyuncu bir butona basarsa (scenario_slug, force_restart) döner:
-      - "Oyunu Başlat" / "Oyunu Baştan Başlat" → (slug, True)   vakayı sıfırdan başlatır
-      - "Kaldığın Yerden Devam Et"             → (slug, False)  kayıtlı oturuma döner
+    - "Oyunu Başlat" / "Oyunu Baştan Başlat" → (slug, True)   vakayı sıfırdan başlatır
+    - "Kaldığın Yerden Devam Et"             → (slug, False)  kayıtlı oturuma döner
     Hiçbir şey seçilmediyse (None, False) döner.
     """
     st.markdown(_CSS, unsafe_allow_html=True)
@@ -166,7 +190,7 @@ def render_start_screen(user_id: int) -> tuple[str | None, bool]:
         </div>
     """)
 
-    col_start, col_continue = st.columns(2)
+    col_start, col_continue = st.columns(2, gap="medium")
     with col_continue:
         if st.button(
             "Kaldığın Yerden Devam Et",
