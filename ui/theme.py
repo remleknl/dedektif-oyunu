@@ -168,7 +168,7 @@ _MUG_TINTS = ["#3b4a6b", "#5a3d4d", "#3f5a4a", "#5b4a33", "#4a3f6b", "#355860"]
 
 def mugshot_svg(name: str, number: int | str = "", tint: str | None = None) -> str:
     """Portre görseli olmayan şüpheliler için sabıka fotoğrafı: boy çizgileri, siluet, isim levhası."""
-    seed = int(hashlib.md5(str(name).encode("utf-8")).hexdigest(), 16)
+    seed = int(hashlib.sha256(str(name).encode("utf-8")).hexdigest(), 16)
     tint = tint or _MUG_TINTS[seed % len(_MUG_TINTS)]
     lines = "".join(
         f'<line x1="0" x2="200" y1="{y}" y2="{y}" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>'
