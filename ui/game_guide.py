@@ -56,8 +56,11 @@ _CSS = """
 /* ── Üst gösterge (HUD) ── */
 .st-key-hud {
     background: linear-gradient(180deg, rgba(22,27,38,0.97) 0%, rgba(14,17,24,0.97) 100%);
-    border: 1px solid rgba(212,175,55,0.35); border-radius: 12px; padding: 10px 14px 8px 18px;
+    border: 1px solid rgba(212,175,55,0.35);
+    border-radius: 12px;
+    padding: 14px 18px 14px 18px;
     box-shadow: 0 14px 34px rgba(0,0,0,0.55);
+    overflow: visible;
 }
 .hud-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .hud-case { font-family: 'Cinzel', serif; font-weight: 800; color: #f6e05e; font-size: 17px; letter-spacing: 1px; }
@@ -67,7 +70,15 @@ _CSS = """
 .hud-bar { width: 90px; height: 7px; background: #262c3a; border-radius: 999px; overflow: hidden; }
 .hud-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #a98622, #f6e05e); }
 .hud-bar.red > i { background: linear-gradient(90deg, #9b2c2c, #fc8181); }
-.hud-obj { margin-top: 6px; font-size: 13.5px; color: #cbd5e0; }
+.hud-obj {
+    margin-top: 8px;
+    padding-bottom: 2px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: #cbd5e0;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
 .hud-obj b { color: #f6e05e; font-family: 'Special Elite', monospace; letter-spacing: 2px; font-weight: 400; }
 .st-key-ambient { display: none; }
 
@@ -352,7 +363,7 @@ def render_hud(session_id, scenario_key: str, tabs: list[str], current_tab: str,
 
     with st.container(key="hud"):
         c_info, c_go, c_brief, c_sound, c_menu = st.columns(
-            [6, 1.35, 1, 0.55, 0.55], vertical_alignment="center"
+            [5.5, 1.5, 1.15, 0.65, 0.65], vertical_alignment="center"
         )
         with c_info:
             raw_html(f"""
