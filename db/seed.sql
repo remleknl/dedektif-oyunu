@@ -34,18 +34,18 @@ INSERT INTO clues (id, room_id, ref_code, name, description, image_path, pos_top
  'İnce porselen fincan mermer masanın kenarından düşüp çatlamış. Kenarındaki koyu kahve tortusundan keskin ve acı badem kokusu (siyanür türevi) yayılıyor. Zehir sonradan katılmış.',
  'clue_fincan.jpg', 75, 40, 'physical', 1),
 (2, 1, 'VAKA-BULGU #02', 'Açık Kasa',
- 'Ağır çelik gömme kasanın kapağı açık. Mandallarda hiçbir zorlama veya levye izi yok; şifre doğru çevrilerek içeriden açılmış. İç kısımdaki zümrüt broşun kadife yuvası boş.',
+ 'Ağır çelik gömme kasanın kapağı açık. Mandallarda hiçbir zorlama veya levye izi yok; şifre doğru çevrilerek içeriden açılmış. Zümrüt broşun kadife yuvası boş, yanındaki muhasebe ve bakım faturası klasörleri ise aceleyle karıştırılmış.',
  'clue_kasa.jpg', 45, 70, 'physical', 1),
 (3, 1, 'VAKA-BULGU #03', 'Yırtılmış Mektup Parçası',
- 'Masanın kenarındaki aceleyle yırtılmış kâğıt parçasında Selim Karaca''nın el yazısıyla şu ifade net bir şekilde okunuyor: ''...bunu kimse öğrenmemeli, özellikle kızım...''',
+ 'Masanın kenarındaki aceleyle yırtılmış kâğıt parçasında Selim Karaca''nın el yazısıyla şu ifade net bir şekilde okunuyor: ''Yıllardır güvendiğim birinin hesapları şişirip kasadan para çektiğine inanamıyorum... Sabah polise gideceğim ama bunu kimse öğrenmemeli, özellikle kızım...''',
  'clue_mektup.jpg', 85, 60, 'document', 1),
 
 -- Mutfak
 (4, 2, 'VAKA-BULGU #04', 'Temizlik Bezi & İlaç Şişesi',
- 'Kiler dolabının arka köşesine tıkılmış koyu renkli cam şişe. Solmuş etiketinde kurukafa amblemi ve ''Zirai Böcek Zehri'' ibaresi zorlukla seçiliyor. İçi tamamen boşaltılmış.',
+ 'Kiler dolabının arka köşesine tıkılmış koyu renkli cam şişe. Solmuş etiketinde kurukafa amblemi ve ''Zirai Böcek Zehri'' ibaresi zorlukla seçiliyor. İçi tamamen boşaltılmış, yanında ise kâhyaya ait lastik temizlik bezi duruyor.',
  'clue_zehir.jpg', 85, 60, 'physical', 1),
 (5, 2, 'VAKA-BULGU #05', 'Saat Çizelgesi',
- 'Mutfak panosuna iğnelenmiş servis kâğıdında belirgin bir kayıt var: ''23.00 - Çalışma odasına beyefendi için taze kahve servisi.''',
+ 'Mutfak panosuna iğnelenmiş servis kâğıdında Banu Tekin''in el yazısıyla belirgin bir kayıt var: ''23.00 - Çalışma odasına beyefendi için taze kahve servisi.''',
  'clue_cizelge.jpg', 40, 77, 'document', 1),
 
 -- Kütüphane
@@ -56,37 +56,37 @@ INSERT INTO clues (id, room_id, ref_code, name, description, image_path, pos_top
 -- ── ŞÜPHELİLER (KOLAY - KARACA MALİKÂNESİ) ──────────────────────────────────
 INSERT INTO suspects (id, scenario_key, name, description, is_killer, motive, alibi) VALUES
 (1, 'easy_karaca', 'Banu Tekin',
- 'Malikânede gece servis ve mutfak işlerinden sorumlu personel.',
+ 'Malikânede yıllardır gece servisi, mutfak ve evin bakım/harcama hesaplarından sorumlu kişisel asistan ve kâhya.',
  1,
- 'Kahve servisi ve zehir erişimiyle bağlantılı durum.',
- 'Gece kahve servisi yapmadığını öne sürüyor.'),
+ 'Yıllardır şişirdiği bakım ve koleksiyon faturalarının Selim Karaca tarafından fark edilmesi ve sabah polise şikâyet edileceğini öğrenmesi.',
+ 'Gece kahve servisi yapmadığını ve mutfaktan hiç çıkmadığını öne sürüyor.'),
 (2, 'easy_karaca', 'Aylin Karaca',
  'Selim Karaca''nın kızı.',
  0,
- 'Miras ve vasiyetname ile ilgili durum.',
- 'Kasa şifresi ve mektup taslağıyla ilgili sorgulanabilir.'),
+ 'Babasıyla yaşadığı miras ve vasiyetname tartışmaları.',
+ 'Kasa şifresi ve mektup taslağıyla ilgili sorgulanabilir; gece 22.30''dan beri odasında olduğunu söylüyor.'),
 (3, 'easy_karaca', 'Murat Çelik',
  'Malikânenin şoförü.',
  0,
- 'Gece geç saatteki hareketleri.',
- 'Binaya gece yarısına kadar girmediğini söylüyor.');
+ 'Gece geç saatteki şüpheli hareketleri ve maddi sıkıntıları.',
+ 'Fırtına yüzünden garajda kaldığını ve binaya gece yarısına kadar hiç girmediğini söylüyor.');
 
 -- ── İFADELER (KOLAY - KARACA MALİKÂNESİ) ────────────────────────────────────
 INSERT INTO statements (id, suspect_id, trigger_type, trigger_clue, content, is_lie) VALUES
 (1, 1, 'initial', NULL,
- 'Gece boyunca mutfakta işlerimle ilgilendim, çalışma odasına kahve götürmedim.', 1),
+ 'Beyefendiye saat 21.00''de bitki çayı götürdüm, sonra mutfakta işlerimle ilgilenip odama çekildim. Gece boyunca çalışma odasına kahve götürmedim.', 1),
 (2, 1, 'after_clue', 5,
- 'Çizelgede 23.00 yazıyor olabilir ama o saatte kahve servisi yapmadım.', 1),
+ 'Tamam, çizelgede 23.00 yazıyor ama kahvenin içine bir şey atmadım! Hem beni neden suçluyorsunuz, yıllardır bu evin bütün faturalarını ve hesaplarını ben tuttum, Selim Bey''e hep sadık kaldım!', 1),
 (3, 2, 'initial', NULL,
- 'Babamın vasiyetinde veya kasasında gizli bir şey yoktu.', 0),
+ 'Babamın vasiyetinde veya kasasında gizli bir şey yoktu; akşam biraz tartıştık ama sonra odama çekildim.', 0),
 (4, 3, 'initial', NULL,
- 'Hava kötüydü ama gece yarısına kadar binaya girmedim.', 1);
+ 'Hava kötüydü ama gece yarısına kadar garajdaydım, binaya hiç girmedim.', 1);
 
 -- ── ÇELİŞKİLER (KOLAY - KARACA MALİKÂNESİ) ──────────────────────────────────
 INSERT INTO contradictions (statement_id, clue_id, explanation) VALUES
-(1, 5, 'Saat çizelgesinde 23.00''te çalışma odasına kahve servisi kaydı bulunuyor.'),
-(2, 4, 'Kilerdeki boş zehir şişesi ve fincandaki bulgular mutfak/servis bağlantısını güçlendiriyor.'),
-(4, 6, 'Kütüphanedeki balkon eşiğinde 43 numara çamurlu bot izi ve ıslak palto bulunuyor.');
+(1, 5, 'Saat çizelgesinde Banu Tekin''in el yazısıyla 23.00''te çalışma odasına kahve servisi kaydı bulunuyor; hiç kahve götürmediği ifadesi yalan.'),
+(2, 4, 'Kilerdeki boş böcek zehri şişesinin yanında kâhyanın temizlik bezi bulundu; bu da zehirli kahve servisiyle Banu''yu doğrudan bağlıyor.'),
+(4, 6, 'Kütüphanedeki balkon eşiğinde 43 numara çamurlu bot izi ve ıslak palto bulunuyor; binaya hiç girmediği ifadesi çürüdü.');
 
 
 -- ══════════════════════════════════════════════════════════════════════════════
