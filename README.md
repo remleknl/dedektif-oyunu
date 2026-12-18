@@ -59,3 +59,8 @@ Perşembe    → feature/* → dev PR açılır, review yapılır
 Cuma        → dev'den release/hafta-N açılır, QA test eder
 Cuma akşamı → release/hafta-N → main, tag: v0.x.0
 ```
+
+### Mimari Tasarım
+
+Katman sorumlulukları (`app.py`, `ui/`, `engine/`, `db/`, `tests/`) ve veri akışı şeması için [Mimari Tasarım Belgesi](docs/architecture.md) dosyasına bakın.
+
