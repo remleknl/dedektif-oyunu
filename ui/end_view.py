@@ -18,10 +18,16 @@ SCENARIO_EPILOGUES = {
         **Kurban:** Selim Karaca
 
         **Olayın Gerçek Yüzü:**
-        Mutfak çizelgesine göre saat 23.00'te çalışma odasına kahve servisi yapıldı.
-        Gece servisinden sorumlu **Banu Tekin**, kilerdeki zirai böcek zehrini bu kahveye
-        karıştırdı ve boşalttığı şişeyi kiler dolabının arkasına sakladı. Fincandaki acı
-        badem kokusu zehrin kahveye sonradan katıldığını gösteriyordu.
+        Yıllardır malikânenin bakım ve koleksiyon harcamalarından sorumlu olan asistan ve kâhya
+        **Banu Tekin**, faturaları şişirerek gizlice zimmetine para geçiriyordu. Selim Karaca
+        o akşam bu usulsüzlüğü fark edip sabah polise gideceğini söyleyince köşeye sıkışan Banu,
+        kızının utanç duymamasını isteyen Selim Bey'in tereddüdünü de fırsat bilerek harekete geçti.
+
+        Mutfak çizelgesine göre saat 23.00'te çalışma odasına kahve servisi yaptı ve kilerdeki
+        zirai böcek zehrini fincana karıştırıp boş şişeyi dolabın arkasına sakladı. Ardından kendi
+        bildiği şifreyle kasayı açarak zimmet belgelerini ve dekontları karıştırdı; hırsızlık süsü
+        vermek için de ortalığı dağıttı. Fincandaki acı badem kokusu zehrin kahveye sonradan
+        katıldığını gösteriyordu.
 
         Şoför **Murat Çelik** o gece balkon kapısından gizlice içeri girmişti ve bunu
         sakladı; ancak cinayetle bir ilgisi yoktu. **Aylin Karaca** ise babasının
