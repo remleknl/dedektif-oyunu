@@ -2,13 +2,27 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import logging
 import os
 import re
 import secrets
 import smtplib
 import sqlite3
+import ssl
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
+
+logger = logging.getLogger(__name__)
+
+_PBKDF2_ITERATIONS = 600_000
+_LEGACY_PBKDF2_ITERATIONS = 100_000
+_MAX_RESET_ATTEMPTS = 5
+_TOKEN_TTL = timedelta(hours=24)
+
+# E-posta -> yanlış şifre sıfırlama kodu deneme sayısı
+_RESET_ATTEMPTS: dict[str, int] = {}
+# Token -> (user_id, expires_at_utc)
+_LOGIN_TOKENS: dict[str, tuple[int, datetime]] = {}
 
 
 def _utc_now() -> datetime:
@@ -16,9 +30,13 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _hash_password(password: str, salt_hex: str | None = None) -> str:
+def _hash_password(
+    password: str,
+    salt_hex: str | None = None,
+    iterations: int = _PBKDF2_ITERATIONS,
+) -> str:
     salt = bytes.fromhex(salt_hex) if salt_hex else os.urandom(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 100_000)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
     return f"{salt.hex()}${digest.hex()}"
 
 
@@ -27,8 +45,20 @@ def _verify_password(password: str, stored_hash: str) -> bool:
         salt_hex, digest_hex = stored_hash.split("$", 1)
     except ValueError:
         return False
-    computed = _hash_password(password, salt_hex).split("$", 1)[1]
-    return hmac.compare_digest(computed, digest_hex)
+
+    # Yeni 600.000 turlu hash ile kontrol
+    computed = _hash_password(password, salt_hex, _PBKDF2_ITERATIONS).split("$", 1)[1]
+    if hmac.compare_digest(computed, digest_hex):
+        return True
+
+    # Eski 100.000 turlu hesaplarla geriye dönük uyumluluk
+    legacy_computed = _hash_password(password, salt_hex, _LEGACY_PBKDF2_ITERATIONS).split("$", 1)[1]
+    return hmac.compare_digest(legacy_computed, digest_hex)
+
+
+def _hash_reset_code(code: str) -> str:
+    """6 haneli sıfırlama kodunu veritabanında düz metin saklamamak için hash'ler."""
+    return hashlib.sha256(code.strip().encode("utf-8")).hexdigest()
 
 
 def validate_password(password: str) -> tuple[bool, str]:
@@ -53,7 +83,8 @@ def _send_reset_email(to_email: str, code: str, ttl_minutes: int) -> tuple[bool,
     mail_from = os.getenv("SMTP_FROM", smtp_user or "")
 
     if not smtp_user or not smtp_pass:
-        return False, "E-posta sunucusu (SMTP_USER / SMTP_PASS) yapılandırılmamış."
+        logger.warning("SMTP yapılandırması eksik (SMTP_USER / SMTP_PASS).")
+        return False, "E-posta sunucusu şu anda yapılandırılmamış."
 
     msg = EmailMessage()
     msg["Subject"] = "Dedektif Oyunu - Şifre Sıfırlama Kodu"
@@ -67,13 +98,15 @@ def _send_reset_email(to_email: str, code: str, ttl_minutes: int) -> tuple[bool,
     )
 
     try:
+        context = ssl.create_default_context()
         with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
-            server.starttls()
+            server.starttls(context=context)
             server.login(smtp_user, smtp_pass)
             server.send_message(msg)
         return True, "Doğrulama kodu e-posta adresine gönderildi (10 dakika geçerli)."
-    except Exception as exc:
-        return False, f"E-posta gönderilemedi: {exc}"
+    except Exception:
+        logger.exception("SMTP e-posta gönderimi başarısız oldu: %s", to_email)
+        return False, "E-posta gönderilirken bir hata oluştu. Lütfen daha sonra tekrar deneyin."
 
 
 def register_user(conn: sqlite3.Connection, username: str, email: str, password: str) -> tuple[bool, str]:
@@ -95,6 +128,7 @@ def register_user(conn: sqlite3.Connection, username: str, email: str, password:
             (clean_username, clean_email, _hash_password(password)),
         )
         conn.commit()
+        logger.info("Yeni kullanıcı kaydedildi: %s", clean_username)
         return True, "Profil başarıyla oluşturuldu. Şimdi giriş yapabilirsin."
     except sqlite3.IntegrityError as exc:
         msg = str(exc).lower()
@@ -117,6 +151,7 @@ def login_user(conn: sqlite3.Connection, identifier: str, password: str) -> tupl
     ).fetchone()
 
     if not row or not _verify_password(password, row["password_hash"]):
+        logger.warning("Başarısız giriş denemesi: %s", clean_id)
         return None, "Kullanıcı adı/e-posta veya şifre hatalı."
 
     return (
@@ -129,15 +164,19 @@ def create_reset_code(
     conn: sqlite3.Connection, email: str, ttl_minutes: int = 10
 ) -> tuple[str | None, str]:
     clean_email = email.strip().lower()
+    generic_msg = "Eğer bu e-posta adresi sistemde kayıtlıysa sıfırlama kodu gönderilmiştir."
+
     user = conn.execute(
         "SELECT id FROM users WHERE lower(email) = ?",
         (clean_email,),
     ).fetchone()
 
     if not user:
-        return None, "Bu e-posta adresiyle kayıtlı bir profil bulunamadı."
+        logger.info("Kayıtsız e-posta için sıfırlama talebi: %s", clean_email)
+        return None, generic_msg
 
     code = f"{secrets.randbelow(1_000_000):06d}"
+    code_hash = _hash_reset_code(code)
     expires_at = (_utc_now() + timedelta(minutes=ttl_minutes)).strftime("%Y-%m-%d %H:%M:%S")
 
     conn.execute(
@@ -146,13 +185,15 @@ def create_reset_code(
     )
     conn.execute(
         "INSERT INTO password_reset_codes (user_id, code, expires_at, used) VALUES (?, ?, ?, 0)",
-        (user["id"], code, expires_at),
+        (user["id"], code_hash, expires_at),
     )
     conn.commit()
+    _RESET_ATTEMPTS.pop(clean_email, None)
 
     sent, mail_msg = _send_reset_email(clean_email, code, ttl_minutes)
+    logger.info("Şifre sıfırlama kodu oluşturuldu (user_id=%s, mail_sent=%s).", user["id"], sent)
     if sent:
-        return code, mail_msg
+        return code, generic_msg
     return code, f"Doğrulama kodu oluşturuldu ancak e-posta gönderilemedi: {mail_msg}"
 
 
@@ -167,24 +208,43 @@ def reset_password_with_code(
     clean_code = code.strip()
     now_str = _utc_now().strftime("%Y-%m-%d %H:%M:%S")
 
+    attempts = _RESET_ATTEMPTS.get(clean_email, 0)
+    if attempts >= _MAX_RESET_ATTEMPTS:
+        return False, "Çok fazla hatalı deneme yaptınız. Lütfen yeni bir doğrulama kodu isteyin."
+
     row = conn.execute(
         """
-        SELECT prc.id AS code_id, prc.user_id, prc.expires_at, prc.used
+        SELECT prc.id AS code_id, prc.user_id, prc.code, prc.expires_at, prc.used
         FROM password_reset_codes prc
         JOIN users u ON u.id = prc.user_id
-        WHERE lower(u.email) = ? AND prc.code = ?
+        WHERE lower(u.email) = ?
         ORDER BY prc.id DESC
         LIMIT 1
         """,
-        (clean_email, clean_code),
+        (clean_email,),
     ).fetchone()
 
-    if not row:
-        return False, "Doğrulama kodu hatalı."
-    if row["used"]:
-        return False, "Bu kod daha önce kullanılmış."
+    if not row or row["used"]:
+        return False, "Doğrulama kodu hatalı veya daha önce kullanılmış."
+
     if row["expires_at"] < now_str:
         return False, "Doğrulama kodunun süresi dolmuş. Yeni kod isteyin."
+
+    expected_hash = _hash_reset_code(clean_code)
+    if not hmac.compare_digest(row["code"], expected_hash):
+        attempts += 1
+        _RESET_ATTEMPTS[clean_email] = attempts
+        logger.warning("Hatalı şifre sıfırlama kodu denemesi (%s/%s): %s", attempts, _MAX_RESET_ATTEMPTS, clean_email)
+
+        if attempts >= _MAX_RESET_ATTEMPTS:
+            conn.execute(
+                "UPDATE password_reset_codes SET used = 1 WHERE id = ?",
+                (row["code_id"],),
+            )
+            conn.commit()
+            return False, "Çok fazla hatalı deneme yaptınız. Kod iptal edildi, yeni kod isteyin."
+
+        return False, "Doğrulama kodu hatalı."
 
     conn.execute(
         "UPDATE users SET password_hash = ? WHERE id = ?",
@@ -195,6 +255,10 @@ def reset_password_with_code(
         (row["code_id"],),
     )
     conn.commit()
+
+    _RESET_ATTEMPTS.pop(clean_email, None)
+    revoke_user_tokens(row["user_id"])
+    logger.info("Kullanıcı şifresi sıfırlandı ve aktif jetonlar iptal edildi (user_id=%s).", row["user_id"])
     return True, "Şifren güncellendi. Yeni şifrenle giriş yapabilirsin."
 
 
@@ -253,21 +317,24 @@ def restart_user_session(
 
 
 # ── Giriş jetonları ───────────────────────────────────────────────────────────
-_LOGIN_TOKENS: dict[str, int] = {}
-
-
 def issue_login_token(user_id: int) -> str:
     token = secrets.token_urlsafe(24)
-    _LOGIN_TOKENS[token] = int(user_id)
+    _LOGIN_TOKENS[token] = (int(user_id), _utc_now() + _TOKEN_TTL)
     return token
 
 
 def resolve_login_token(conn: sqlite3.Connection, token: str | None) -> dict | None:
     if not token:
         return None
-    user_id = _LOGIN_TOKENS.get(token)
-    if user_id is None:
+    entry = _LOGIN_TOKENS.get(token)
+    if entry is None:
         return None
+
+    user_id, expires_at = entry
+    if _utc_now() >= expires_at:
+        _LOGIN_TOKENS.pop(token, None)
+        return None
+
     row = conn.execute(
         "SELECT id, username, email FROM users WHERE id = ?", (user_id,)
     ).fetchone()
@@ -279,6 +346,13 @@ def resolve_login_token(conn: sqlite3.Connection, token: str | None) -> dict | N
 def revoke_login_token(token: str | None) -> None:
     if token:
         _LOGIN_TOKENS.pop(token, None)
+
+
+def revoke_user_tokens(user_id: int) -> None:
+    """Verilen kullanıcıya ait tüm aktif giriş jetonlarını iptal eder."""
+    expired_or_user = [t for t, (uid, _) in _LOGIN_TOKENS.items() if uid == user_id]
+    for t in expired_or_user:
+        _LOGIN_TOKENS.pop(t, None)
 
 
 def has_active_session(conn: sqlite3.Connection, user_id: int, scenario_key: str) -> bool:
