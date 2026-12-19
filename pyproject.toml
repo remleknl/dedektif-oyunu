@@ -33,3 +33,5 @@ exclude_dirs = ["tests", "data"]
 # coverage.xml'deki yollar repo köküne göre yazılır; SonarQube aynı adlı
 # __init__.py dosyalarını böylece birbirinden ayırabilir.
 relative_files = true
+source = ["."]
+omit = ["tests/*", "data/*"]

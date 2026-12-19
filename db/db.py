@@ -37,12 +37,13 @@ def init_db(seed: bool = False) -> None:
         if conn.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
             _drop_all_tables(conn)
         # Şema ve seed, repoda sürümlenen sabit dosyalardır; kullanıcı girdisi içermez.
-        conn.executescript(SCHEMA.read_text(encoding="utf-8"))  # NOSONAR (S3649: güvenilir dosya)
+        # SonarQube S3649 bu yüzden sonar-project.properties içinde bu dosya için kapatıldı.
+        conn.executescript(SCHEMA.read_text(encoding="utf-8"))
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         if seed:
             existing_count = conn.execute("SELECT COUNT(*) FROM scenarios").fetchone()[0]
             if existing_count == 0:
-                conn.executescript(SEED.read_text(encoding="utf-8"))  # NOSONAR (S3649: güvenilir dosya)
+                conn.executescript(SEED.read_text(encoding="utf-8"))
 
 
 # ── Senaryolar ────────────────────────────────────────────────────────────────

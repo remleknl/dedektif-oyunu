@@ -67,7 +67,7 @@ uyardığı ama güvenlik riski olmayan kalıplardır. Hiçbir satır `# nosec` 
 pip install -r requirements-dev.txt
 ruff check .                     # kod kalitesi
 bandit -c pyproject.toml -r .    # güvenlik
-python -m pytest --cov=app --cov=db --cov=engine --cov=ui   # testler ve kapsam
+python -m pytest --cov                                     # testler ve kapsam
 ```
 
 ## Kilit dosyaları (CI bağımlılıkları)
@@ -101,7 +101,8 @@ biçiminde ilgili kilit dosyasına yaz.
 
 `db/db.py` → `init_db()` içindeki iki "SQL Injection via file content" (pythonsecurity:S3649) bulgusu
 yanlış alarmdır: oyun açılışta repodaki kendi `db/schema.sql` ve `db/seed.sql` dosyalarını çalıştırır,
-bu dosyalara kullanıcıdan veri girmez. Bu satırlar gerekçesiyle birlikte `# NOSONAR` ile işaretlenmiştir.
+bu dosyalara kullanıcıdan veri girmez. Sonar'ın güvenlik motoru `# NOSONAR` işaretini dikkate almadığı için bu kural yalnızca `db/db.py`
+için `sonar-project.properties` içinde (`sonar.issue.ignore.multicriteria`) kapatılmıştır.
 
 ## SonarQube Cloud kurulumu (repo sahibi, bir kez)
 
