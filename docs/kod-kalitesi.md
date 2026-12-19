@@ -70,6 +70,37 @@ bandit -c pyproject.toml -r .    # güvenlik
 python -m pytest --cov=app --cov=db --cov=engine --cov=ui   # testler ve kapsam
 ```
 
+## Kilit dosyaları (CI bağımlılıkları)
+
+CI, paketleri `requirements/ci-py39.lock.txt` ve `requirements/ci-py312.lock.txt` dosyalarından
+`pip install --require-hashes --only-binary :all:` ile kurar: her paket tam sürümüyle ve SHA-256
+özetiyle doğrulanır, kaynaktan derleme betiği çalıştırılmaz (SonarQube kuralları S8541, S8544).
+Yerelde geliştirme için `requirements-dev.txt` kullanılmaya devam eder.
+
+`requirements.txt` ya da `requirements-dev.txt` değişince kilit dosyalarını yeniden üret
+(güncel pip gerekir: `pip install -U pip`):
+
+```bash
+for v in 3.9 3.12; do
+  pip install --dry-run --ignore-installed --report report-$v.json --only-binary :all: \
+    --implementation cp --python-version $v --abi cp${v/./} --abi abi3 --abi none \
+    --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 \
+    --platform manylinux2014_x86_64 --platform linux_x86_64 -r requirements-dev.txt
+done
+```
+
+ardından her rapordaki `install[].metadata.name/version` ve
+`install[].download_info.archive_info.hashes.sha256` değerlerini `ad==sürüm --hash=sha256:…`
+biçiminde ilgili kilit dosyasına yaz.
+
+## SonarQube Cloud'da elle işaretlenecek bulgular
+
+`db/db.py` → `init_db()` içindeki iki "SQL Injection via file content" (pythonsecurity:S3649) bulgusu
+**yanlış alarmdır**: oyun açılışta repodaki kendi `db/schema.sql` ve `db/seed.sql` dosyalarını
+çalıştırır, bu dosyalara kullanıcıdan veri girmez. SonarQube Cloud'da bu iki bulgu
+**False positive** olarak işaretlenmeli (gerekçe: "Sabit, repoda sürümlenen şema/seed dosyası;
+kullanıcı girdisi yok").
+
 ## SonarQube Cloud kurulumu (repo sahibi, bir kez)
 
 İş akışı ve `sonar-project.properties` hazır; analiz `SONAR_TOKEN` sırrı eklenene kadar atlanır

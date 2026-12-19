@@ -158,7 +158,7 @@ def render_suspect_view(session_id: int, scenario_key: str | None = None):
     stmt_owner = {}
     for s in suspects:
         for row in interrogation.get_available_statements(session_id, s["id"]):
-            stmt_owner[row["id"]] = s["id"]
+            stmt_owner[dict(row)["id"]] = s["id"]
     caught_by_suspect: dict[int, int] = {}
     for stmt_id in caught_by_statement:
         owner = stmt_owner.get(stmt_id)

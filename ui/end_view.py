@@ -164,8 +164,8 @@ def show_end(on_replay) -> None:
     accused_name = accused["name"] if accused else "Bilinmiyor"
     killer_name = _killer_name(scenario_key)
 
-    collected = get_collected_clues(session_id)
-    contradictions = get_caught_contradictions(session_id)
+    collected = [dict(c) for c in get_collected_clues(session_id)]
+    contradictions = [dict(c) for c in get_caught_contradictions(session_id)]
     total_clues, total_contradictions = _totals(scenario_key)
     stars = score(is_won, len(collected), total_clues, len(contradictions), total_contradictions)
 
