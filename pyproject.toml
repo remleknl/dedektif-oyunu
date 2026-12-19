@@ -1,0 +1,30 @@
+# Kod kalitesi araçlarının ayarları. Bağımlılıklar requirements*.txt dosyalarında.
+
+[tool.ruff]
+target-version = "py39"          # ekipte kullanılan en eski sürüm (macOS sistem Python'u)
+line-length = 120
+extend-exclude = ["data"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes: kullanılmayan import, tanımsız isim
+    "I",        # import sırası
+    "B",        # bugbear: olası hatalar
+    "UP",       # pyupgrade
+    "SIM",      # sadeleştirme
+    "S",        # bandit kuralları (güvenlik)
+    "RUF",      # ruff'a özgü kurallar
+]
+ignore = [
+    "E501",     # uzun satırlar: arayüzdeki HTML/CSS metinleri bilerek uzun
+    "RUF001",   # Türkçe metinlerdeki benzer görünen karakterler (ı, İ) hata değil
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]   # testlerde assert ve sahte şifreler olağan
+
+[tool.bandit]
+exclude_dirs = ["tests", "data"]

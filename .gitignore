@@ -6,3 +6,10 @@ data/game.db
 
 # Editör çalışma alanı dosyaları (kişisel)
 *.code-workspace
+
+# Kod kalitesi raporları (CI üretir)
+coverage.xml
+.coverage
+ruff-report.json
+bandit-report.json
+.ruff_cache/

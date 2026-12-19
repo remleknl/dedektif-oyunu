@@ -200,18 +200,16 @@ def show_end(on_replay) -> None:
             st.markdown(epilogue)
 
     c1, c2 = st.columns(2)
-    with c1:
-        with st.expander(f"🔍 Toplanan deliller ({len(collected)})"):
-            for clue in collected:
-                st.markdown(f"- **{clue['name']}:** *{clue['description']}*")
-            if not collected:
-                st.caption("Hiç delil toplanmadı.")
-    with c2:
-        with st.expander(f"⚡ Yakalanan yalanlar ({len(contradictions)})"):
-            for item in contradictions:
-                st.markdown(f"- {item['explanation']}")
-            if not contradictions:
-                st.caption("Hiçbir yalan yakalanmadı.")
+    with c1, st.expander(f"🔍 Toplanan deliller ({len(collected)})"):
+        for clue in collected:
+            st.markdown(f"- **{clue['name']}:** *{clue['description']}*")
+        if not collected:
+            st.caption("Hiç delil toplanmadı.")
+    with c2, st.expander(f"⚡ Yakalanan yalanlar ({len(contradictions)})"):
+        for item in contradictions:
+            st.markdown(f"- {item['explanation']}")
+        if not contradictions:
+            st.caption("Hiçbir yalan yakalanmadı.")
 
     st.write("")
     _, c_btn, _ = st.columns([1, 1.4, 1])
