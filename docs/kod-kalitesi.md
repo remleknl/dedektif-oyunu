@@ -93,6 +93,10 @@ ardından her rapordaki `install[].metadata.name/version` ve
 `install[].download_info.archive_info.hashes.sha256` değerlerini `ad==sürüm --hash=sha256:…`
 biçiminde ilgili kilit dosyasına yaz.
 
+> Not: macOS'ta üretirken pip, platforma bağlı koşulları (ör. Streamlit'in yalnızca macOS dışında
+> istediği `watchdog`) bilgisayarına göre değerlendirir. Bu yüzden `watchdog` kilit dosyalarına elle
+> eklenmiştir; yeniden üretirken onu korumayı unutma.
+
 ## SonarQube Cloud'da elle işaretlenecek bulgular
 
 `db/db.py` → `init_db()` içindeki iki "SQL Injection via file content" (pythonsecurity:S3649) bulgusu
