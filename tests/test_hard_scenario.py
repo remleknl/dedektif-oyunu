@@ -151,7 +151,8 @@ def test_get_available_statements_for_invalid_suspect_returns_empty(fresh_db):
 
 def test_hard_scenario_accuse_outcomes(fresh_db):
     # Doğru katil: Elias Vance -> kazanır
-    win_sid = session.start_game("Dedektif")
+    hard_scenario = db.get_suspect(ELIAS)["scenario_key"]
+    win_sid = db.create_session("Dedektif", scenario_key=hard_scenario)
     assert session.finish_game(win_sid, ELIAS) is True
     win_row = db.get_session(win_sid)
     assert win_row["status"] == "won"
@@ -159,7 +160,7 @@ def test_hard_scenario_accuse_outcomes(fresh_db):
 
     # Masum şüpheliler (yemler) -> kaybeder
     for innocent_id in (BLACKWOOD, GRAVES, BEATRICE):
-        lose_sid = session.start_game("Dedektif")
+        lose_sid = db.create_session("Dedektif", scenario_key=hard_scenario)
         assert session.finish_game(lose_sid, innocent_id) is False
         lose_row = db.get_session(lose_sid)
         assert lose_row["status"] == "lost"

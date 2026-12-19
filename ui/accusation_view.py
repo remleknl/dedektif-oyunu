@@ -128,7 +128,11 @@ def show_accusation():
     _, c_btn, _ = st.columns([1, 1.4, 1])
     with c_btn:
         if st.button("Suçla", key="accuse_btn", type="primary", disabled=secilen_id is None, width="stretch"):
-            kazandi = finish_game(session_id, secilen_id)
+            try:
+                kazandi = finish_game(session_id, secilen_id)
+            except ValueError as hata:
+                st.error(str(hata))
+                return
             st.session_state.accusation_won = kazandi
             st.session_state.accusation_suspect_id = secilen_id
             st.session_state.accused_suspect_id = None

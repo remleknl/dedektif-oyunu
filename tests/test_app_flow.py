@@ -101,6 +101,7 @@ def test_resume_button_enabled_after_starting(fresh_db):
 
 def test_clue_link_restores_login_with_token(fresh_db):
     at = _logged_in_app()
+    at = _start_game(at)
     token = at.session_state.auth_token
 
     reloaded = AppTest.from_file(APP)

@@ -1,6 +1,8 @@
 import sys
 import os
 import html
+import logging
+import sqlite3
 
 # Ana dizini Python yoluna ekle (engine ve db klasörlerini bulabilmesi için)
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -129,7 +131,9 @@ class NotebookUI:
         try:
             rooms = clue_engine.get_rooms()
             return {_to_dict(r).get("id"): _to_dict(r).get("name", "") for r in (rooms or [])}
-        except Exception:
+        except (sqlite3.Error, AttributeError, TypeError) as hata:
+                        # Hata sessizce yutulmaz, loga yazılır
+            logging.getLogger(__name__).warning("Oda haritası alınamadı: %s", hata)
             return {}
 
     def _extract_clue_type(self, clue: dict) -> str:

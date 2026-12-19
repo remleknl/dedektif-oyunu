@@ -210,14 +210,31 @@ def get_caught_contradiction_ids(session_id: int) -> set[int]:
 
 
 def accuse(session_id: int, suspect_id: int) -> bool:
+    """Şüpheliyi suçlar; kazandıysa True döner.
+
+    Geçersiz suçlamalarda ValueError fırlatır:
+    oturum yoksa, oturum zaten bitmişse ya da şüpheli bu vakaya ait değilse.
+    """
+    session = get_session(session_id)
+    if session is None:
+        raise ValueError("Geçersiz oyun oturumu.")
+    if session["status"] != "active":
+        raise ValueError("Bu oyun zaten sonuçlandı.")
+
     suspect = get_suspect(suspect_id)
-    won = bool(suspect and suspect["is_killer"])
+    if suspect is None or suspect["scenario_key"] != session["scenario_key"]:
+        raise ValueError("Seçilen şüpheli bu vakaya ait değil.")
+
+    won = bool(suspect["is_killer"])
     status = "won" if won else "lost"
     with get_connection() as conn:
-        conn.execute(
+        # "AND status = 'active'" aynı oturumun iki kez sonuçlanmasını engeller
+        cur = conn.execute(
             """UPDATE game_sessions
                SET status = ?, accusation_suspect_id = ?, completed_at = datetime('now')
-               WHERE id = ?""",
+               WHERE id = ? AND status = 'active'""",
             (status, suspect_id, session_id),
         )
+        if cur.rowcount == 0:
+            raise ValueError("Bu oyun zaten sonuçlandı.")
     return won

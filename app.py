@@ -8,10 +8,12 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from db.auth import (
     get_or_create_user_session,
+    has_active_session,
     resolve_login_token,
     restart_user_session,
     revoke_login_token,
 )
+
 from db.db import get_clue, get_connection, get_room, init_db
 from ui.accusation_view import show_accusation
 from ui.end_view import show_end
@@ -68,25 +70,34 @@ if not st.session_state.current_user:
 # Büyüteçten (?clue_id=...) tam sayfa yenilemesiyle gelindiyse oyun ekranına geri dön
 raw_clue_id = st.query_params.get("clue_id")
 if raw_clue_id:
+    clue_izinli = False
     try:
         clue_row = get_clue(int(raw_clue_id))
-        if clue_row:
-            room_row = get_room(int(clue_row["room_id"]))
-            if room_row:
-                st.session_state.active_scenario_slug = room_row["scenario_key"]
-                st.session_state.page = "game"
-                st.session_state.goto_tab = "🔎 Olay Yeri"
-                if st.session_state.current_user and not st.session_state.session_id:
-                    with get_connection() as conn:
+        room_row = get_room(int(clue_row["room_id"])) if clue_row else None
+        user = st.session_state.current_user
+        if room_row and user:
+            with get_connection() as conn:
+                # Giriş yapmış olmalı ve bu vakada zaten aktif bir oturumu olmalı
+                clue_izinli = has_active_session(
+                    conn, int(user["id"]), room_row["scenario_key"]
+                )
+                if clue_izinli:
+                    st.session_state.active_scenario_slug = room_row["scenario_key"]
+                    st.session_state.page = "game"
+                    st.session_state.goto_tab = "🔎 Olay Yeri"
+                    if not st.session_state.session_id:
                         sid, _ = get_or_create_user_session(
                             conn=conn,
-                            user_id=int(st.session_state.current_user["id"]),
-                            player_name=st.session_state.current_user["username"],
+                            user_id=int(user["id"]),
+                            player_name=user["username"],
                             scenario_key=room_row["scenario_key"],
                         )
-                    st.session_state.session_id = sid
+                        st.session_state.session_id = sid
     except (TypeError, ValueError):
         pass
+    if not clue_izinli:
+        # Geçersiz ya da yetkisiz bağlantı: sadece clue_id silinir, giriş jetonu kalır
+        st.query_params.pop("clue_id", None)
 
 
 def _open_scenario_for_user(user: dict, scenario_slug: str, force_restart: bool = False):
