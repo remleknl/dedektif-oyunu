@@ -28,3 +28,8 @@ ignore = [
 
 [tool.bandit]
 exclude_dirs = ["tests", "data"]
+
+[tool.coverage.run]
+# coverage.xml'deki yollar repo köküne göre yazılır; SonarQube aynı adlı
+# __init__.py dosyalarını böylece birbirinden ayırabilir.
+relative_files = true

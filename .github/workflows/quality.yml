@@ -43,7 +43,7 @@ jobs:
 
       - name: SonarQube Cloud analizi
         if: env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@v5
+        uses: SonarSource/sonarqube-scan-action@v6
 
       - name: SonarQube Cloud atlandı
         if: env.SONAR_TOKEN == ''
