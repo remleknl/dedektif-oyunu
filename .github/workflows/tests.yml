@@ -23,5 +23,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # Kilit dosyasındaki tam sürümler, SHA-256 doğrulamasıyla ve yalnızca hazır paket (wheel) olarak kurulur
-      - run: pip install --no-cache-dir --require-hashes --only-binary :all: -r ${{ matrix.lock }}
+      - run: 'pip install --no-cache-dir --require-hashes --only-binary :all: -r ${{ matrix.lock }}'
       - run: python -m pytest -q

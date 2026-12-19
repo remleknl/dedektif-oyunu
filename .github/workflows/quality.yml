@@ -22,7 +22,7 @@ jobs:
           cache-dependency-path: requirements/ci-py312.lock.txt
 
       # Kilit dosyasındaki tam sürümler, SHA-256 doğrulamasıyla ve yalnızca hazır paket (wheel) olarak kurulur
-      - run: pip install --require-hashes --only-binary :all: -r requirements/ci-py312.lock.txt
+      - run: 'pip install --require-hashes --only-binary :all: -r requirements/ci-py312.lock.txt'
 
       # Kural ihlali varsa iş akışı burada kırmızıya döner
       - name: Ruff (kod kalitesi)
