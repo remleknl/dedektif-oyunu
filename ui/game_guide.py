@@ -8,9 +8,10 @@ import streamlit as st
 
 from db.db import (
     get_caught_contradiction_ids,
-    get_connection,
     get_rooms_by_scenario,
     get_scenario_by_slug,
+    get_scenario_contradictions,
+    get_scenario_totals,
 )
 from engine.clue_engine import get_collected_clues
 from engine.contradiction import get_caught_contradictions
@@ -131,23 +132,9 @@ def brief_needed(session_id) -> bool:
         st.session_state[key] = already_playing
     return not st.session_state[key]
 
-
 def _scenario_totals(scenario_key: str) -> tuple[int, int]:
     """Senaryodaki toplam delil ve çelişki sayısı."""
-    with get_connection() as conn:
-        clues = conn.execute(
-            """SELECT COUNT(*) FROM clues c JOIN rooms r ON r.id = c.room_id
-               WHERE r.scenario_key = ?""",
-            (scenario_key,),
-        ).fetchone()[0]
-        contradictions = conn.execute(
-            """SELECT COUNT(*) FROM contradictions ct
-               JOIN statements s ON s.id = ct.statement_id
-               JOIN suspects su ON su.id = s.suspect_id
-               WHERE su.scenario_key = ?""",
-            (scenario_key,),
-        ).fetchone()[0]
-    return clues, contradictions
+    return get_scenario_totals(scenario_key)
 
 
 def go_home() -> None:
@@ -255,15 +242,7 @@ def next_step(session_id, scenario_key: str, mode: str = "full") -> tuple[str, s
     collected = {c["id"] for c in get_collected_clues(session_id)} if session_id else set()
     caught = get_caught_contradiction_ids(session_id) if session_id else set()
 
-    with get_connection() as conn:
-        rows = conn.execute(
-            """SELECT ct.id, ct.clue_id, s.trigger_type, s.trigger_clue
-               FROM contradictions ct
-               JOIN statements s ON s.id = ct.statement_id
-               JOIN suspects su ON su.id = s.suspect_id
-               WHERE su.scenario_key = ?""",
-            (scenario_key,),
-        ).fetchall()
+    rows = get_scenario_contradictions(scenario_key)
 
     def catchable(r) -> bool:
         statement_visible = r["trigger_type"] == "initial" or r["trigger_clue"] in collected

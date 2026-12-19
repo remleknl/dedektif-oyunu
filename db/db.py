@@ -221,3 +221,53 @@ def accuse(session_id: int, suspect_id: int) -> bool:
             (status, suspect_id, session_id),
         )
     return won
+# ── İstatistik ve Yardımcı Sorgular ───────────────────────────────────────────
+
+def get_scenario_totals(scenario_key: str) -> tuple[int, int]:
+    """Senaryodaki toplam delil ve çelişki sayısını döndürür."""
+    with get_connection() as conn:
+        clues = conn.execute(
+            """SELECT COUNT(*) FROM clues c JOIN rooms r ON r.id = c.room_id
+               WHERE r.scenario_key = ?""",
+            (scenario_key,),
+        ).fetchone()[0]
+        contradictions = conn.execute(
+            """SELECT COUNT(*) FROM contradictions ct
+               JOIN statements s ON s.id = ct.statement_id
+               JOIN suspects su ON su.id = s.suspect_id
+               WHERE su.scenario_key = ?""",
+            (scenario_key,),
+        ).fetchone()[0]
+    return clues, contradictions
+
+
+def get_scenario_contradictions(scenario_key: str) -> list[sqlite3.Row]:
+    """Senaryodaki tüm çelişkileri ve tetikleyici ifade bilgilerini döndürür."""
+    with get_connection() as conn:
+        return conn.execute(
+            """SELECT ct.id, ct.clue_id, s.trigger_type, s.trigger_clue
+               FROM contradictions ct
+               JOIN statements s ON s.id = ct.statement_id
+               JOIN suspects su ON su.id = s.suspect_id
+               WHERE su.scenario_key = ?""",
+            (scenario_key,),
+        ).fetchall()
+
+
+def get_killer_name(scenario_key: str) -> str:
+    """Senaryodaki gerçek katilin adını döndürür."""
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT name FROM suspects WHERE scenario_key = ? AND is_killer = 1 LIMIT 1",
+            (scenario_key,),
+        ).fetchone()
+    return row["name"] if row else "Bilinmiyor"
+
+
+def get_interrogation_count(session_id: int) -> int:
+    """Oturumdaki toplam delil sunma (sorgu) denemesi sayısını döndürür."""
+    with get_connection() as conn:
+        return conn.execute(
+            "SELECT COUNT(*) FROM session_interrogations WHERE session_id = ?",
+            (session_id,),
+        ).fetchone()[0]
