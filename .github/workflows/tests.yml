@@ -14,8 +14,14 @@ jobs:
         # 3.9: ekipte kullanılan macOS sistem Python'u; 3.12: güncel sürüm.
         # GitHub'ın Ubuntu makinelerinde 3.9 artık yok, bu yüzden resmi Python imajları kullanılıyor.
         python-version: ["3.9", "3.12"]
+        include:
+          - python-version: "3.9"
+            lock: requirements/ci-py39.lock.txt
+          - python-version: "3.12"
+            lock: requirements/ci-py312.lock.txt
     container: python:${{ matrix.python-version }}-slim
     steps:
       - uses: actions/checkout@v4
-      - run: pip install --no-cache-dir -r requirements-dev.txt
+      # Kilit dosyasındaki tam sürümler, SHA-256 doğrulamasıyla ve yalnızca hazır paket (wheel) olarak kurulur
+      - run: 'pip install --no-cache-dir --require-hashes --only-binary :all: -r ${{ matrix.lock }}'
       - run: python -m pytest -q
