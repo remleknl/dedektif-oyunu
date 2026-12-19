@@ -36,12 +36,13 @@ def init_db(seed: bool = False) -> None:
     with get_connection() as conn:
         if conn.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
             _drop_all_tables(conn)
-        conn.executescript(SCHEMA.read_text(encoding="utf-8"))
+        # Şema ve seed, repoda sürümlenen sabit dosyalardır; kullanıcı girdisi içermez.
+        conn.executescript(SCHEMA.read_text(encoding="utf-8"))  # NOSONAR (S3649: güvenilir dosya)
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         if seed:
             existing_count = conn.execute("SELECT COUNT(*) FROM scenarios").fetchone()[0]
             if existing_count == 0:
-                conn.executescript(SEED.read_text(encoding="utf-8"))
+                conn.executescript(SEED.read_text(encoding="utf-8"))  # NOSONAR (S3649: güvenilir dosya)
 
 
 # ── Senaryolar ────────────────────────────────────────────────────────────────

@@ -97,13 +97,11 @@ biçiminde ilgili kilit dosyasına yaz.
 > istediği `watchdog`) bilgisayarına göre değerlendirir. Bu yüzden `watchdog` kilit dosyalarına elle
 > eklenmiştir; yeniden üretirken onu korumayı unutma.
 
-## SonarQube Cloud'da elle işaretlenecek bulgular
+## Bilinçli olarak kapatılan bulgular
 
 `db/db.py` → `init_db()` içindeki iki "SQL Injection via file content" (pythonsecurity:S3649) bulgusu
-**yanlış alarmdır**: oyun açılışta repodaki kendi `db/schema.sql` ve `db/seed.sql` dosyalarını
-çalıştırır, bu dosyalara kullanıcıdan veri girmez. SonarQube Cloud'da bu iki bulgu
-**False positive** olarak işaretlenmeli (gerekçe: "Sabit, repoda sürümlenen şema/seed dosyası;
-kullanıcı girdisi yok").
+yanlış alarmdır: oyun açılışta repodaki kendi `db/schema.sql` ve `db/seed.sql` dosyalarını çalıştırır,
+bu dosyalara kullanıcıdan veri girmez. Bu satırlar gerekçesiyle birlikte `# NOSONAR` ile işaretlenmiştir.
 
 ## SonarQube Cloud kurulumu (repo sahibi, bir kez)
 
