@@ -1,5 +1,7 @@
 import html
+import logging
 import os
+import sqlite3
 import sys
 from typing import Optional
 
@@ -131,7 +133,9 @@ class NotebookUI:
         try:
             rooms = clue_engine.get_rooms()
             return {_to_dict(r).get("id"): _to_dict(r).get("name", "") for r in (rooms or [])}
-        except Exception:
+        except (sqlite3.Error, AttributeError, TypeError) as hata:
+                        # Hata sessizce yutulmaz, loga yazılır
+            logging.getLogger(__name__).warning("Oda haritası alınamadı: %s", hata)
             return {}
 
     def _extract_clue_type(self, clue: dict) -> str:

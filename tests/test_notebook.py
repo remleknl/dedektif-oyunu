@@ -90,7 +90,7 @@ def test_fetch_methods_with_custom_engine_and_missing_session():
 
 def test_get_room_map_handles_engine_error_gracefully(monkeypatch):
     def _broken_rooms():
-        raise RuntimeError("Veritabanı bağlantı hatası")
+        raise sqlite3.OperationalError("Veritabanı bağlantı hatası")
 
     monkeypatch.setattr(notebook_mod.clue_engine, "get_rooms", _broken_rooms)
     assert NotebookUI()._get_room_map() == {}
