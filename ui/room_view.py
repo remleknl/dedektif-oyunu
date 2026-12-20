@@ -9,14 +9,15 @@ import sys
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import streamlit as st
+
 from db.db import (
-    init_db,
-    get_scenario_by_slug,
-    get_rooms_by_scenario,
-    get_clues_in_room,
-    get_clue,
     collect_clue,
+    get_clue,
+    get_clues_in_room,
     get_collected_clue_ids,
+    get_rooms_by_scenario,
+    get_scenario_by_slug,
+    init_db,
 )
 from ui.theme import asset_b64, asset_path, esc, raw_html
 
@@ -205,21 +206,20 @@ def _render_location_cards(rooms: list[dict], current_id: int, clues_by_room: di
         found = sum(1 for c in r_clues if c["id"] in collected)
         done = bool(r_clues) and found == len(r_clues)
         icon = ROOM_ICONS.get(room["name"], "🚪")
-        with col:
-            with st.container(key=f"loc_{'cur_' if is_cur else ''}{room['id']}"):
-                img = asset_path(room.get("image_path") or "")
-                if img:
-                    st.image(img, width="stretch")
-                raw_html(f"""
+        with col, st.container(key=f"loc_{'cur_' if is_cur else ''}{room['id']}"):
+            img = asset_path(room.get("image_path") or "")
+            if img:
+                st.image(img, width="stretch")
+            raw_html(f"""
                     <div class="loc-name">{icon} {esc(room['name'])}</div>
                     <div class="loc-meta"><span class="{'done' if done else ''}">
                         🔍 {found}/{len(r_clues)} delil{' · tamamlandı' if done else ''}</span></div>
                 """)
-                if is_cur:
-                    st.button("📍 Buradasın", key=f"room_go_{room['id']}", width="stretch", disabled=True)
-                elif st.button("Git ➜", key=f"room_go_{room['id']}", width="stretch"):
-                    st.session_state.room_id_selector = room["id"]
-                    st.rerun()
+            if is_cur:
+                st.button("📍 Buradasın", key=f"room_go_{room['id']}", width="stretch", disabled=True)
+            elif st.button("Git ➜", key=f"room_go_{room['id']}", width="stretch"):
+                st.session_state.room_id_selector = room["id"]
+                st.rerun()
 
 
 def render_interactive_scene(room: dict, clues: list[dict], collected_ids: set[int]) -> None:

@@ -15,9 +15,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from db.auth import has_active_session
-from db.db import get_connection, get_scenarios
-from ui.theme import asset_b64, esc, level_color, raw_html
+from db.auth import has_active_session  # noqa: E402
+from db.db import get_connection, get_scenarios  # noqa: E402
+from ui.theme import asset_b64, esc, level_color, raw_html  # noqa: E402
 
 _CSS = """
 <style>

@@ -1,5 +1,12 @@
 # Dedektif Oyunu
 
+[![Testler](https://github.com/remleknl/dedektif-oyunu/actions/workflows/tests.yml/badge.svg?branch=dev)](https://github.com/remleknl/dedektif-oyunu/actions/workflows/tests.yml)
+[![Kod Kalitesi](https://github.com/remleknl/dedektif-oyunu/actions/workflows/quality.yml/badge.svg?branch=dev)](https://github.com/remleknl/dedektif-oyunu/actions/workflows/quality.yml)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=remleknl_dedektif-oyunu&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=remleknl_dedektif-oyunu)
+[![Maintainability](https://sonarcloud.io/api/project_badges/measure?project=remleknl_dedektif-oyunu&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=remleknl_dedektif-oyunu)
+[![Security](https://sonarcloud.io/api/project_badges/measure?project=remleknl_dedektif-oyunu&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=remleknl_dedektif-oyunu)
+[![Reliability](https://sonarcloud.io/api/project_badges/measure?project=remleknl_dedektif-oyunu&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=remleknl_dedektif-oyunu)
+
 Tek kişilik, tarayıcıda oynanan cinayet çözme oyunu. Python + Streamlit + SQLite.
 
 ## Nasıl Çalıştırılır
@@ -19,6 +26,17 @@ python -m pytest
 Testler her seferinde geçici bir veritabanı kullanır; `data/game.db` dosyasına dokunmaz.
 PR açmadan önce testlerin geçtiğinden emin olun. Testler her PR'da ve `dev`/`main`'e her push'ta
 GitHub Actions ile Python 3.9 ve 3.12'de otomatik olarak da çalışır (`.github/workflows/tests.yml`).
+
+## Kod Kalitesi ve Güvenlik
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .                     # kod kalitesi
+bandit -c pyproject.toml -r .    # güvenlik
+```
+
+Ruff, bandit ve SonarQube Cloud her PR'da `.github/workflows/quality.yml` ile çalışır.
+Son ölçüm sonuçları ve SonarQube Cloud kurulum adımları: [docs/kod-kalitesi.md](docs/kod-kalitesi.md)
 
 ## Geliştirici Branch Kuralları
 
@@ -91,3 +109,8 @@ Tüm yapay zeka destekli başlıca geliştirme adımlarının özeti için [docs
 * **İzole test ortamı:** Not defteri ekranı ve diğer oyun modüllerinin ana veritabanına (`data/game.db`) dokunmadan test edilebilmesi için geçici veritabanı (`fresh_db`) kullanan `pytest` testleri kurgulandı.
 * **Güvenlik ve ortam yapılandırması:** Kod içindeki zayıf `md5` hash kullanımı `sha256` ile değiştirildi; SMTP sıfırlama ayarları `.env.example` üzerinden yönetilecek şekilde ayrıldı.
 * **GitHub Actions CI ortam sorunu:** Bulut ortamında Python 3.9 Docker imajı kaynaklı aksaklıklar karşısında yerel `pytest` doğrulamaları yürütüldü ve `.github/workflows/tests.yml` ayarları takip altına alındı.
+
+### Mimari Tasarım
+
+Katman sorumlulukları (`app.py`, `ui/`, `engine/`, `db/`, `tests/`) ve veri akışı şeması için [Mimari Tasarım Belgesi](docs/architecture.md) dosyasına bakın.
+
