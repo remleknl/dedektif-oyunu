@@ -22,7 +22,7 @@ def _setup_temp_db(tmp_path, monkeypatch):
 
 def test_accuse_invalid_session_raises(tmp_path, monkeypatch):
     _setup_temp_db(tmp_path, monkeypatch)
-    with pytest.raises(ValueError, match="Geçersiz oyun oturumu."):
+    with pytest.raises(ValueError, match=r"Geçersiz oyun oturumu\."):
         db.accuse(session_id=999999, suspect_id=1)
 
 
@@ -32,7 +32,7 @@ def test_accuse_already_finished_session_raises(tmp_path, monkeypatch):
     suspects = db.get_all_suspects("easy_karaca")
     db.accuse(session_id, suspects[0]["id"])
 
-    with pytest.raises(ValueError, match="Bu oyun zaten sonuçlandı."):
+    with pytest.raises(ValueError, match=r"Bu oyun zaten sonuçlandı\."):
         db.accuse(session_id, suspects[0]["id"])
 
 
@@ -40,11 +40,11 @@ def test_accuse_missing_or_wrong_scenario_suspect_raises(tmp_path, monkeypatch):
     _setup_temp_db(tmp_path, monkeypatch)
     session_id = db.create_session("Dedektif", "easy_karaca")
 
-    with pytest.raises(ValueError, match="Seçilen şüpheli bu vakaya ait değil."):
+    with pytest.raises(ValueError, match=r"Seçilen şüpheli bu vakaya ait değil\."):
         db.accuse(session_id, suspect_id=999999)
 
     other_suspects = db.get_all_suspects("medium_vaka")
-    with pytest.raises(ValueError, match="Seçilen şüpheli bu vakaya ait değil."):
+    with pytest.raises(ValueError, match=r"Seçilen şüpheli bu vakaya ait değil\."):
         db.accuse(session_id, suspect_id=other_suspects[0]["id"])
 
 
@@ -61,9 +61,11 @@ def test_accuse_race_condition_rowcount_zero_raises(tmp_path, monkeypatch):
 
     monkeypatch.setattr(db, "get_session", lambda _sid: session_row)
     monkeypatch.setattr(db, "get_suspect", lambda _id: suspect_row)
-    with patch.object(db, "get_connection", return_value=fake_conn):
-        with pytest.raises(ValueError, match="Bu oyun zaten sonuçlandı."):
-            db.accuse(session_id, suspect_row["id"])
+    with (
+        patch.object(db, "get_connection", return_value=fake_conn),
+        pytest.raises(ValueError, match=r"Bu oyun zaten sonuçlandı\."),
+    ):
+        db.accuse(session_id, suspect_row["id"])
 
 
 def test_show_accusation_handles_value_error(monkeypatch):
