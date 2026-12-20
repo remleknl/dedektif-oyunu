@@ -273,3 +273,4 @@ def get_interrogation_count(session_id: int) -> int:
             "SELECT COUNT(*) FROM session_interrogations WHERE session_id = ?",
             (session_id,),
         ).fetchone()[0]
+    
