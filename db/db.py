@@ -14,9 +14,9 @@ def get_connection() -> sqlite3.Connection:
     return conn
 
 
-# schema.sql her değiştiğinde bir artırın. Eski sürümdeki yerel veritabanı
-# (data/game.db) bir sonraki açılışta silinip yeniden oluşturulur; aksi halde
-# CREATE TABLE IF NOT EXISTS yeni sütunları eklemez ve seed adımı çöker.
+# schema.sql her deÄŸiÅŸtiÄŸinde bir artÄ±rÄ±n. Eski sÃ¼rÃ¼mdeki yerel veritabanÄ±
+# (data/game.db) bir sonraki aÃ§Ä±lÄ±ÅŸta silinip yeniden oluÅŸturulur; aksi halde
+# CREATE TABLE IF NOT EXISTS yeni sÃ¼tunlarÄ± eklemez ve seed adÄ±mÄ± Ã§Ã¶ker.
 SCHEMA_VERSION = 2
 
 
@@ -36,8 +36,8 @@ def init_db(seed: bool = False) -> None:
     with get_connection() as conn:
         if conn.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
             _drop_all_tables(conn)
-        # Şema ve seed, repoda sürümlenen sabit dosyalardır; kullanıcı girdisi içermez.
-        # SonarQube S3649 bu yüzden sonar-project.properties içinde bu dosya için kapatıldı.
+        # Åema ve seed, repoda sÃ¼rÃ¼mlenen sabit dosyalardÄ±r; kullanÄ±cÄ± girdisi iÃ§ermez.
+        # SonarQube S3649 bu yÃ¼zden sonar-project.properties iÃ§inde bu dosya iÃ§in kapatÄ±ldÄ±.
         conn.executescript(SCHEMA.read_text(encoding="utf-8"))
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         if seed:
@@ -46,7 +46,7 @@ def init_db(seed: bool = False) -> None:
                 conn.executescript(SEED.read_text(encoding="utf-8"))
 
 
-# ── Senaryolar ────────────────────────────────────────────────────────────────
+# â”€â”€ Senaryolar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def get_scenarios() -> list[sqlite3.Row]:
     with get_connection() as conn:
@@ -60,7 +60,7 @@ def get_scenario_by_slug(slug: str) -> Optional[sqlite3.Row]:
         ).fetchone()
 
 
-# ── Odalar ────────────────────────────────────────────────────────────────────
+# â”€â”€ Odalar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def get_all_rooms() -> list[sqlite3.Row]:
     with get_connection() as conn:
@@ -80,7 +80,7 @@ def get_room(room_id: int) -> Optional[sqlite3.Row]:
         return conn.execute("SELECT * FROM rooms WHERE id = ?", (room_id,)).fetchone()
 
 
-# ── İpuçları ──────────────────────────────────────────────────────────────────
+# â”€â”€ Ä°puÃ§larÄ± â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def get_clues_in_room(room_id: int) -> list[sqlite3.Row]:
     with get_connection() as conn:
@@ -94,7 +94,7 @@ def get_clue(clue_id: int) -> Optional[sqlite3.Row]:
         return conn.execute("SELECT * FROM clues WHERE id = ?", (clue_id,)).fetchone()
 
 
-# ── Şüpheliler ────────────────────────────────────────────────────────────────
+# â”€â”€ ÅÃ¼pheliler â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def get_all_suspects(scenario_key: Optional[str] = None) -> list[sqlite3.Row]:
     with get_connection() as conn:
@@ -113,7 +113,7 @@ def get_suspect(suspect_id: int) -> Optional[sqlite3.Row]:
         ).fetchone()
 
 
-# ── İfadeler ──────────────────────────────────────────────────────────────────
+# â”€â”€ Ä°fadeler â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def get_initial_statements(suspect_id: int) -> list[sqlite3.Row]:
     with get_connection() as conn:
@@ -140,7 +140,7 @@ def get_confronted_statements(suspect_id: int) -> list[sqlite3.Row]:
         ).fetchall()
 
 
-# ── Çelişkiler ────────────────────────────────────────────────────────────────
+# â”€â”€ Ã‡eliÅŸkiler â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def get_contradiction(statement_id: int, clue_id: int) -> Optional[sqlite3.Row]:
     with get_connection() as conn:
@@ -151,7 +151,7 @@ def get_contradiction(statement_id: int, clue_id: int) -> Optional[sqlite3.Row]:
         ).fetchone()
 
 
-# ── Oyun Oturumu ──────────────────────────────────────────────────────────────
+# â”€â”€ Oyun Oturumu â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def create_session(player_name: str, scenario_key: str = "easy_karaca") -> int:
     with get_connection() as conn:
@@ -223,3 +223,53 @@ def accuse(session_id: int, suspect_id: int) -> bool:
             (status, suspect_id, session_id),
         )
     return won
+# â”€â”€ Ä°statistik ve YardÄ±mcÄ± Sorgular â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+def get_scenario_totals(scenario_key: str) -> tuple[int, int]:
+    """Senaryodaki toplam delil ve Ã§eliÅŸki sayÄ±sÄ±nÄ± dÃ¶ndÃ¼rÃ¼r."""
+    with get_connection() as conn:
+        clues = conn.execute(
+            """SELECT COUNT(*) FROM clues c JOIN rooms r ON r.id = c.room_id
+               WHERE r.scenario_key = ?""",
+            (scenario_key,),
+        ).fetchone()[0]
+        contradictions = conn.execute(
+            """SELECT COUNT(*) FROM contradictions ct
+               JOIN statements s ON s.id = ct.statement_id
+               JOIN suspects su ON su.id = s.suspect_id
+               WHERE su.scenario_key = ?""",
+            (scenario_key,),
+        ).fetchone()[0]
+    return clues, contradictions
+
+
+def get_scenario_contradictions(scenario_key: str) -> list[sqlite3.Row]:
+    """Senaryodaki tÃ¼m Ã§eliÅŸkileri ve tetikleyici ifade bilgilerini dÃ¶ndÃ¼rÃ¼r."""
+    with get_connection() as conn:
+        return conn.execute(
+            """SELECT ct.id, ct.clue_id, s.trigger_type, s.trigger_clue
+               FROM contradictions ct
+               JOIN statements s ON s.id = ct.statement_id
+               JOIN suspects su ON su.id = s.suspect_id
+               WHERE su.scenario_key = ?""",
+            (scenario_key,),
+        ).fetchall()
+
+
+def get_killer_name(scenario_key: str) -> str:
+    """Senaryodaki gerÃ§ek katilin adÄ±nÄ± dÃ¶ndÃ¼rÃ¼r."""
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT name FROM suspects WHERE scenario_key = ? AND is_killer = 1 LIMIT 1",
+            (scenario_key,),
+        ).fetchone()
+    return row["name"] if row else "Bilinmiyor"
+
+
+def get_interrogation_count(session_id: int) -> int:
+    """Oturumdaki toplam delil sunma (sorgu) denemesi sayÄ±sÄ±nÄ± dÃ¶ndÃ¼rÃ¼r."""
+    with get_connection() as conn:
+        return conn.execute(
+            "SELECT COUNT(*) FROM session_interrogations WHERE session_id = ?",
+            (session_id,),
+        ).fetchone()[0]

@@ -5,7 +5,13 @@ from textwrap import dedent
 
 import streamlit as st
 
-from db.db import get_connection, get_session, get_suspect
+from db.db import (
+    get_interrogation_count,
+    get_killer_name,
+    get_scenario_totals,
+    get_session,
+    get_suspect,
+)
 from engine.clue_engine import get_collected_clues
 from engine.contradiction import get_caught_contradictions
 from ui.theme import esc, raw_html, stars_html
@@ -112,12 +118,7 @@ _CSS = """
 
 
 def _killer_name(scenario_key: str) -> str:
-    with get_connection() as conn:
-        row = conn.execute(
-            "SELECT name FROM suspects WHERE scenario_key = ? AND is_killer = 1 LIMIT 1",
-            (scenario_key,),
-        ).fetchone()
-    return row["name"] if row else "Bilinmiyor"
+    return get_killer_name(scenario_key)
 
 
 def _confront_attempts(session_id: int) -> int:
@@ -126,16 +127,11 @@ def _confront_attempts(session_id: int) -> int:
     Büyüteç tıklaması sayfayı yenileyip tarayıcı oturumunu sıfırladığı için sayaç
     oturumda değil, veritabanındaki kayıtlardan hesaplanır.
     """
-    with get_connection() as conn:
-        return conn.execute(
-            "SELECT COUNT(*) FROM session_interrogations WHERE session_id = ?", (session_id,)
-        ).fetchone()[0]
+    return get_interrogation_count(session_id)
 
 
 def _totals(scenario_key: str) -> tuple[int, int]:
-    from ui.game_guide import _scenario_totals
-
-    return _scenario_totals(scenario_key)
+    return get_scenario_totals(scenario_key)
 
 
 def score(is_won: bool, clues: int, total_clues: int, caught: int, total_caught: int) -> int:
