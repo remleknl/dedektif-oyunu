@@ -114,7 +114,8 @@ def test_register_login_and_duplicate(fresh_db):
         assert auth.login_user(conn, "dedektif", "yanlis")[0] is None
 
 
-def test_password_reset_code_single_use(fresh_db):
+def test_password_reset_code_single_use(fresh_db, monkeypatch):
+    monkeypatch.setenv("ALLOW_DEBUG_RESET_CODE", "1")
     with db.get_connection() as conn:
         auth.register_user(conn, "dedektif", "d@ornek.com", "Sifre123")
         code, _ = auth.create_reset_code(conn, "d@ornek.com")

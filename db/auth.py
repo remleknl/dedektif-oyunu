@@ -30,6 +30,16 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _safe_log_id(value: str) -> str:
+    """Log Injection'ı önler ve e-posta/kimlik değerini maskeler."""
+    cleaned = str(value).replace("\r", "").replace("\n", "").strip()
+    if "@" in cleaned:
+        local, domain = cleaned.split("@", 1)
+        masked_local = f"{local[:2]}***" if len(local) > 2 else "***"
+        return f"{masked_local}@{domain}"
+    return f"{cleaned[:2]}***" if len(cleaned) > 2 else "***"
+
+
 def _hash_password(
     password: str,
     salt_hex: str | None = None,
@@ -40,20 +50,32 @@ def _hash_password(
     return f"{salt.hex()}${digest.hex()}"
 
 
-def _verify_password(password: str, stored_hash: str) -> bool:
+_DUMMY_HASH = _hash_password("timing-attack-mitigation-dummy", "00" * 16, _PBKDF2_ITERATIONS)
+
+
+def _verify_password_with_rehash(password: str, stored_hash: str) -> tuple[bool, bool]:
+    """Dönüş: (dogru_mu, yeniden_hash_gerekli_mi)."""
     try:
         salt_hex, digest_hex = stored_hash.split("$", 1)
     except ValueError:
-        return False
+        return False, False
 
     # Yeni 600.000 turlu hash ile kontrol
     computed = _hash_password(password, salt_hex, _PBKDF2_ITERATIONS).split("$", 1)[1]
     if hmac.compare_digest(computed, digest_hex):
-        return True
+        return True, False
 
     # Eski 100.000 turlu hesaplarla geriye dönük uyumluluk
     legacy_computed = _hash_password(password, salt_hex, _LEGACY_PBKDF2_ITERATIONS).split("$", 1)[1]
-    return hmac.compare_digest(legacy_computed, digest_hex)
+    if hmac.compare_digest(legacy_computed, digest_hex):
+        return True, True
+
+    return False, False
+
+
+def _verify_password(password: str, stored_hash: str) -> bool:
+    ok, _ = _verify_password_with_rehash(password, stored_hash)
+    return ok
 
 
 def _hash_reset_code(code: str) -> str:
@@ -106,7 +128,7 @@ def _send_reset_email(to_email: str, code: str, ttl_minutes: int) -> tuple[bool,
             server.send_message(msg)
         return True, "Doğrulama kodu e-posta adresine gönderildi (10 dakika geçerli)."
     except Exception:
-        logger.exception("SMTP e-posta gönderimi başarısız oldu: %s", to_email)
+        logger.exception("SMTP e-posta gönderimi başarısız oldu: %s", _safe_log_id(to_email))
         return False, "E-posta gönderilirken bir hata oluştu. Lütfen daha sonra tekrar deneyin."
 
 
@@ -129,7 +151,7 @@ def register_user(conn: sqlite3.Connection, username: str, email: str, password:
             (clean_username, clean_email, _hash_password(password)),
         )
         conn.commit()
-        logger.info("Yeni kullanıcı kaydedildi: %s", clean_username)
+        logger.info("Yeni kullanıcı kaydedildi: %s", _safe_log_id(clean_username))
         return True, "Profil başarıyla oluşturuldu. Şimdi giriş yapabilirsin."
     except sqlite3.IntegrityError as exc:
         msg = str(exc).lower()
@@ -151,9 +173,24 @@ def login_user(conn: sqlite3.Connection, identifier: str, password: str) -> tupl
         (clean_id, clean_id),
     ).fetchone()
 
-    if not row or not _verify_password(password, row["password_hash"]):
-        logger.warning("Başarısız giriş denemesi: %s", clean_id)
+    if not row:
+        # Zamanlama saldırısıyla kullanıcı var/yok tespitini engellemek için sahte doğrulama
+        _verify_password(password, _DUMMY_HASH)
+        logger.warning("Başarısız giriş denemesi: %s", _safe_log_id(clean_id))
         return None, "Kullanıcı adı/e-posta veya şifre hatalı."
+
+    ok, needs_rehash = _verify_password_with_rehash(password, row["password_hash"])
+    if not ok:
+        logger.warning("Başarısız giriş denemesi: %s", _safe_log_id(clean_id))
+        return None, "Kullanıcı adı/e-posta veya şifre hatalı."
+
+    if needs_rehash:
+        conn.execute(
+            "UPDATE users SET password_hash = ? WHERE id = ?",
+            (_hash_password(password), row["id"]),
+        )
+        conn.commit()
+        logger.info("Eski şifre hash'i 600.000 tura yükseltildi (user_id=%s).", row["id"])
 
     return (
         {"id": row["id"], "username": row["username"], "email": row["email"]},
@@ -173,7 +210,7 @@ def create_reset_code(
     ).fetchone()
 
     if not user:
-        logger.info("Kayıtsız e-posta için sıfırlama talebi: %s", clean_email)
+        logger.info("Kayıtsız e-posta için sıfırlama talebi: %s", _safe_log_id(clean_email))
         return None, generic_msg
 
     code = f"{secrets.randbelow(1_000_000):06d}"
@@ -193,9 +230,12 @@ def create_reset_code(
 
     sent, mail_msg = _send_reset_email(clean_email, code, ttl_minutes)
     logger.info("Şifre sıfırlama kodu oluşturuldu (user_id=%s, mail_sent=%s).", user["id"], sent)
+    expose_debug = os.getenv("ALLOW_DEBUG_RESET_CODE", "").lower() in {"1", "true", "yes"}
+    returned_code = code if expose_debug else None
+
     if sent:
-        return code, generic_msg
-    return code, f"Doğrulama kodu oluşturuldu ancak e-posta gönderilemedi: {mail_msg}"
+        return returned_code, generic_msg
+    return returned_code, f"Doğrulama kodu oluşturuldu ancak e-posta gönderilemedi: {mail_msg}"
 
 
 def reset_password_with_code(
@@ -235,7 +275,12 @@ def reset_password_with_code(
     if not hmac.compare_digest(row["code"], expected_hash):
         attempts += 1
         _RESET_ATTEMPTS[clean_email] = attempts
-        logger.warning("Hatalı şifre sıfırlama kodu denemesi (%s/%s): %s", attempts, _MAX_RESET_ATTEMPTS, clean_email)
+        logger.warning(
+            "Hatalı şifre sıfırlama kodu denemesi (%s/%s): %s",
+            attempts,
+            _MAX_RESET_ATTEMPTS,
+            _safe_log_id(clean_email),
+        )
 
         if attempts >= _MAX_RESET_ATTEMPTS:
             conn.execute(
