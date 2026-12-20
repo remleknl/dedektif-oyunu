@@ -1,21 +1,22 @@
 # Kod Kalitesi ve Güvenlik Raporu
 
-Kod kalitesi üç araçla ölçülür. Üçü de her PR'da ve `dev`/`main`'e her push'ta
-`.github/workflows/quality.yml` ile otomatik çalışır:
+Kod kalitesi ve güvenlik dört araçla ölçülür. Ruff, Bandit ve SonarQube Cloud her PR'da ve
+`dev`/`main`'e her push'ta `.github/workflows/quality.yml` ile otomatik çalışır:
 
 | Araç | Ne ölçer | Ayar |
 |---|---|---|
 | [Ruff](https://docs.astral.sh/ruff/) | Kod kalitesi: kullanılmayan kod, olası hatalar, import düzeni, sadeleştirme | `pyproject.toml` → `[tool.ruff]` |
 | [Bandit](https://bandit.readthedocs.io/) | Güvenlik açıkları: zayıf şifreleme, SQL enjeksiyonu, güvensiz çağrılar | `pyproject.toml` → `[tool.bandit]` |
 | [SonarQube Cloud](https://sonarcloud.io) | Bakım kolaylığı, güvenilirlik ve güvenlik notları (A–E), test kapsamı, tekrar eden kod | `sonar-project.properties` |
+| [pip-audit](https://pypi.org/project/pip-audit/) | Bağımlılıklarda bilinen güvenlik açıkları (CVE / PYSEC) | `requirements.txt` |
 
 Ruff ve bandit raporları SonarQube Cloud'a da aktarılır; bulgular tek panelde görünür.
 
-## Son ölçüm (20 Aralık 2026, `dev` @ 1103ba4 üzerine düzeltmelerle)
+## Son ölçüm (20 Aralık 2026)
 
 ### Ruff — `ruff check .`
 
-```
+```text
 All checks passed!
 ```
 
@@ -37,14 +38,14 @@ sadeleştirme (SIM), bandit güvenlik kuralları (S), ruff kuralları (RUF).
 Bilerek kapatılan kurallar: `E501` (arayüzdeki HTML/CSS metinleri uzun satırlar içeriyor) ve
 `RUF001–003` (Türkçe metinlerdeki `ı`/`İ` karakterleri hata değil).
 
-### Bandit — `bandit -c pyproject.toml -r .`
+### Bandit — `bandit -c pyproject.toml -r app.py db engine ui`
 
-```
+```text
 Test results:
 	No issues identified.
 
 Code scanned:
-	Total lines of code: 2970
+	Total lines of code: 3066
 	Total lines skipped (#nosec): 0
 
 Run metrics:
@@ -55,19 +56,38 @@ Run metrics:
 Testler (`tests/`) taramaya dahil değil: testlerdeki `assert` ve sahte şifreler bandit'in doğal olarak
 uyardığı ama güvenlik riski olmayan kalıplardır. Hiçbir satır `# nosec` ile susturulmadı.
 
+### pip-audit — `python -m pip_audit -r requirements.txt`
+
+```text
+No known vulnerabilities found
+```
+
+İlk taramada `streamlit 1.50.0` ve `pillow 11.3.0` paketlerinde toplam **80 bilinen zafiyet** tespit
+edildi. `requirements.txt` içinde `streamlit>=1.54.0` ve `pillow>=13.0.0` sürümlerine yükseltilerek
+tümü kapatıldı.
+
+### SonarQube Cloud
+
+- **Quality Gate:** Passed
+- **Notlar (Overall & New Code):** Maintainability **A**, Reliability **A**, Security **A**
+- **New Code Coverage:** `%91.1+` (eşik: `%80`)
+
 ### Testler
 
+```text
+71 passed
 ```
-60 passed
-```
+
+*(GitHub Actions üzerinde Python **3.9** ve **3.12** sürümlerinde otomatik olarak doğrulanmaktadır.)*
 
 ## Yerelde çalıştırma
 
 ```bash
 pip install -r requirements-dev.txt
-ruff check .                     # kod kalitesi
-bandit -c pyproject.toml -r .    # güvenlik
-python -m pytest --cov                                     # testler ve kapsam
+ruff check .                        # kod kalitesi
+bandit -c pyproject.toml -r .       # statik güvenlik analizi
+pip-audit -r requirements.txt       # bağımlılık CVE taraması
+python -m pytest --cov              # testler ve kapsam
 ```
 
 ## Kilit dosyaları (CI bağımlılıkları)
@@ -99,17 +119,15 @@ biçiminde ilgili kilit dosyasına yaz.
 
 ## Bilinçli olarak kapatılan bulgular
 
-`db/db.py` → `init_db()` içindeki iki "SQL Injection via file content" (pythonsecurity:S3649) bulgusu
-yanlış alarmdır: oyun açılışta repodaki kendi `db/schema.sql` ve `db/seed.sql` dosyalarını çalıştırır,
-bu dosyalara kullanıcıdan veri girmez. Sonar'ın güvenlik motoru `# NOSONAR` işaretini dikkate almadığı için bu kural yalnızca `db/db.py`
-için `sonar-project.properties` içinde (`sonar.issue.ignore.multicriteria`) kapatılmıştır.
+- **`db/db.py` → `init_db()` (S3649):** İki "SQL Injection via file content" bulgusu yanlış alarmdır: oyun açılışta repodaki kendi `db/schema.sql` ve `db/seed.sql` dosyalarını çalıştırır, bu dosyalara kullanıcıdan veri girmez. Sonar'ın güvenlik motoru `# NOSONAR` işaretini dikkate almadığı için bu kural yalnızca `db/db.py` için `sonar-project.properties` içinde (`sonar.issue.ignore.multicriteria`) kapatılmıştır.
+- **`db/seed.sql`:** Statik SQL verileri içeren dosya, kod tekrarı (duplication) metriğini yapay olarak yükselttiği için SonarCloud analiz kapsamı dışında bırakılmıştır.
 
 ## SonarQube Cloud kurulumu (repo sahibi, bir kez)
 
 İş akışı ve `sonar-project.properties` hazır; analiz `SONAR_TOKEN` sırrı eklenene kadar atlanır
 (ruff, bandit ve testler yine çalışır).
 
-1. https://sonarcloud.io adresine GitHub hesabıyla giriş yap.
+1. [https://sonarcloud.io](https://sonarcloud.io) adresine GitHub hesabıyla giriş yap.
 2. **+ → Analyze new project** ile `remleknl` organizasyonunu ve `dedektif-oyunu` reposunu içe aktar.
    Organizasyon anahtarı `remleknl`, proje anahtarı `remleknl_dedektif-oyunu` olmalı
    (farklı çıkarsa `sonar-project.properties`'i güncelle).
