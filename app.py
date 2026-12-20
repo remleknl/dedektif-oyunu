@@ -13,7 +13,6 @@ from db.auth import (
     restart_user_session,
     revoke_login_token,
 )
-
 from db.db import get_clue, get_connection, get_room, init_db
 from ui.accusation_view import show_accusation
 from ui.end_view import show_end

@@ -1,7 +1,7 @@
 import html
 import logging
-import sqlite3
 import os
+import sqlite3
 import sys
 from typing import Optional
 
