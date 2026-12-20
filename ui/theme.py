@@ -5,8 +5,11 @@ Her ekran en başta apply_base_theme() çağırır; ekrana özel stiller kendi d
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import html
+import re
+from pathlib import Path
 
 import streamlit as st
 
@@ -21,6 +24,8 @@ PAPER_INK = "#2b2118"
 BLOOD = "#c53030"
 TEXT = "#e2e8f0"
 MUTED = "#a0aec0"
+
+_HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{3,6}$")
 
 _BASE_CSS = f"""
 <style>
@@ -169,7 +174,9 @@ _MUG_TINTS = ["#3b4a6b", "#5a3d4d", "#3f5a4a", "#5b4a33", "#4a3f6b", "#355860"]
 def mugshot_svg(name: str, number: int | str = "", tint: str | None = None) -> str:
     """Portre görseli olmayan şüpheliler için sabıka fotoğrafı: boy çizgileri, siluet, isim levhası."""
     seed = int(hashlib.sha256(str(name).encode("utf-8")).hexdigest(), 16)
-    tint = tint or _MUG_TINTS[seed % len(_MUG_TINTS)]
+    default_tint = _MUG_TINTS[seed % len(_MUG_TINTS)]
+    raw_tint = tint or default_tint
+    safe_tint = raw_tint if _HEX_COLOR_RE.match(str(raw_tint)) else default_tint
     lines = "".join(
         f'<line x1="0" x2="200" y1="{y}" y2="{y}" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>'
         f'<text x="6" y="{y - 3}" font-size="8" fill="rgba(255,255,255,0.28)" font-family="monospace">{190 - y}</text>'
@@ -180,7 +187,7 @@ def mugshot_svg(name: str, number: int | str = "", tint: str | None = None) -> s
 <svg class="mugshot" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{esc(name)}">
   <defs>
     <radialGradient id="bg{seed % 9999}" cx="50%" cy="35%" r="75%">
-      <stop offset="0%" stop-color="{tint}"/><stop offset="100%" stop-color="#0b0e14"/>
+      <stop offset="0%" stop-color="{safe_tint}"/><stop offset="100%" stop-color="#0b0e14"/>
     </radialGradient>
   </defs>
   <rect width="200" height="240" fill="url(#bg{seed % 9999})"/>
@@ -191,7 +198,7 @@ def mugshot_svg(name: str, number: int | str = "", tint: str | None = None) -> s
         font-size="30" fill="rgba(246,224,94,0.85)">{esc(initials(name))}</text>
   <rect x="34" y="196" width="132" height="34" rx="2" fill="#0b0e14" stroke="rgba(212,175,55,0.6)"/>
   <text x="100" y="211" text-anchor="middle" font-family="monospace" font-size="10"
-        fill="#e2e8f0">{esc(tr_upper(name))[:20]}</text>
+        fill="#e2e8f0">{esc(tr_upper(name)[:20])}</text>
   <text x="100" y="224" text-anchor="middle" font-family="monospace" font-size="9"
         fill="rgba(212,175,55,0.9)">NO. {plate_no}</text>
 </svg>"""
@@ -207,23 +214,32 @@ def level_color(level: str) -> str:
     return {"KOLAY": "#68d391", "ORTA": "#f6ad55", "ZOR": "#fc8181"}.get(str(level).upper(), MUTED)
 
 
-ASSETS_DIR = __import__("pathlib").Path(__file__).resolve().parent.parent / "assets"
+ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
+
+
+def _safe_asset_path(name: str) -> Path | None:
+    """Path traversal saldırılarına karşı dosyanın assets/ klasörü içinde kaldığını doğrular."""
+    if not name:
+        return None
+    base = ASSETS_DIR.resolve()
+    target = (base / name).resolve()
+    if base not in target.parents or not target.is_file():
+        return None
+    return target
 
 
 @st.cache_data(show_spinner=False)
 def asset_b64(name: str) -> str:
     """assets/ altındaki bir dosyayı base64 olarak döndürür (yoksa boş metin)."""
-    import base64
-
-    path = ASSETS_DIR / (name or "")
-    if name and path.is_file():
+    path = _safe_asset_path(name)
+    if path is not None:
         return base64.b64encode(path.read_bytes()).decode()
     return ""
 
 
 def asset_path(name: str) -> str | None:
-    path = ASSETS_DIR / (name or "")
-    return str(path) if name and path.is_file() else None
+    path = _safe_asset_path(name)
+    return str(path) if path is not None else None
 
 
 def raw_html(markup: str) -> None:
