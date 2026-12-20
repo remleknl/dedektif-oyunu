@@ -99,6 +99,7 @@ def _send_reset_email(to_email: str, code: str, ttl_minutes: int) -> tuple[bool,
 
     try:
         context = ssl.create_default_context()
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
             server.starttls(context=context)
             server.login(smtp_user, smtp_pass)

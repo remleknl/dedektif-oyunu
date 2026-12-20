@@ -19,9 +19,9 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from db import db                      # şüphelileri veritabanından okumak için
-from engine.session import finish_game  # suçlamayı sonuçlandıran engine fonksiyonu
-from ui.theme import esc, mugshot_svg, raw_html
+from db import db  # noqa: E402 — şüphelileri veritabanından okumak için
+from engine.session import finish_game  # noqa: E402 — suçlamayı sonuçlandıran engine fonksiyonu
+from ui.theme import esc, mugshot_svg, raw_html  # noqa: E402
 
 _CSS = """
 <style>
@@ -97,23 +97,22 @@ def show_accusation():
         cols = st.columns(len(suspects), gap="large")
         for kolon, suspect in zip(cols, suspects):
             secili_mi = secilen_id == suspect["id"]
-            with kolon:
-                with st.container(key=f"suspect_card_{'sel_' if secili_mi else ''}{suspect['id']}"):
-                    stamp = '<span class="stamp lineup-stamp stamp-slam">ŞÜPHELİ</span>' if secili_mi else ""
-                    raw_html(f"""
+            with kolon, st.container(key=f"suspect_card_{'sel_' if secili_mi else ''}{suspect['id']}"):
+                stamp = '<span class="stamp lineup-stamp stamp-slam">ŞÜPHELİ</span>' if secili_mi else ""
+                raw_html(f"""
                         {stamp}
                         {mugshot_svg(suspect['name'], suspect['id'])}
                         <div class="lineup-nm">{esc(suspect['name'])}</div>
                         <div class="lineup-alibi"><b>ALİBİ</b><br>{esc(suspect['alibi'] or '—')}</div>
                     """)
-                    if st.button(
-                        "✓ Seçildi" if secili_mi else "Seç",
-                        key=f"sec_{suspect['id']}",
-                        type="primary" if secili_mi else "secondary",
-                        width="stretch",
-                    ):
-                        st.session_state.accused_suspect_id = suspect["id"]
-                        st.rerun()
+                if st.button(
+                    "✓ Seçildi" if secili_mi else "Seç",
+                    key=f"sec_{suspect['id']}",
+                    type="primary" if secili_mi else "secondary",
+                    width="stretch",
+                ):
+                    st.session_state.accused_suspect_id = suspect["id"]
+                    st.rerun()
 
     if secilen_id is None:
         st.markdown('<div class="accuse-warn">Suçlamak için teşhis sırasından bir şüpheli seç.</div>',
