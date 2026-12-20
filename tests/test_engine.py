@@ -148,3 +148,57 @@ def test_login_token_roundtrip_and_revoke(fresh_db):
         assert auth.resolve_login_token(conn, None) is None
         auth.revoke_login_token(token)
         assert auth.resolve_login_token(conn, token) is None
+
+
+# ── OWASP sertleştirme testleri ──────────────────────────────────────────────
+
+def test_safe_log_id_masks_and_strips_newlines():
+    assert auth._safe_log_id("dedektif@ornek.com\r\n") == "de***@ornek.com"
+    assert auth._safe_log_id("ab@ornek.com") == "***@ornek.com"
+    assert auth._safe_log_id("kullanici\n") == "ku***"
+    assert auth._safe_log_id("a") == "***"
+
+
+def test_login_nonexistent_user_and_legacy_rehash(fresh_db):
+    with db.get_connection() as conn:
+        # Kayıtsız kullanıcı (dummy hash / timing attack dalı)
+        assert auth.login_user(conn, "yok@ornek.com", "Sifre123")[0] is None
+
+        # Eski 100.000 turlu hash ile kayıtlı kullanıcı oluştur
+        legacy_hash = auth._hash_password(
+            "Sifre123", iterations=auth._LEGACY_PBKDF2_ITERATIONS
+        )
+        conn.execute(
+            "INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)",
+            ("eskiuser", "eski@ornek.com", legacy_hash),
+        )
+        conn.commit()
+
+        # Giriş başarılı olmalı ve hash otomatik 600.000 tura yükseltilmeli
+        user, _ = auth.login_user(conn, "eski@ornek.com", "Sifre123")
+        assert user and user["username"] == "eskiuser"
+
+        new_hash = conn.execute(
+            "SELECT password_hash FROM users WHERE id = ?", (user["id"],)
+        ).fetchone()["password_hash"]
+        assert new_hash != legacy_hash
+
+
+def test_create_reset_code_hides_code_by_default(fresh_db, monkeypatch):
+    monkeypatch.delenv("ALLOW_DEBUG_RESET_CODE", raising=False)
+    with db.get_connection() as conn:
+        auth.register_user(conn, "dedektif", "d@ornek.com", "Sifre123")
+        code, _ = auth.create_reset_code(conn, "d@ornek.com")
+        assert code is None
+
+
+def test_theme_path_traversal_and_invalid_tint():
+    from ui import theme
+
+    assert theme.asset_path("") is None
+    assert theme.asset_path("../db/schema.sql") is None
+    assert theme.asset_b64("../.env") == ""
+
+    svg = theme.mugshot_svg("Şüpheli <X>", number=1, tint="javascript:alert(1)")
+    assert "javascript:" not in svg
+    assert "&lt;X&gt;" in svg
