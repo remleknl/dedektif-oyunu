@@ -97,7 +97,7 @@ def test_old_schema_database_is_rebuilt(tmp_path, monkeypatch):
 
     monkeypatch.setattr(db, "DB_PATH", path)
     db.init_db(seed=True)
-    assert [r["name"] for r in db.get_rooms_by_scenario("easy_karaca")][0].startswith("Çalışma")
+    assert next(r["name"] for r in db.get_rooms_by_scenario("easy_karaca")).startswith("Çalışma")
     with db.get_connection() as conn:
         assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
 

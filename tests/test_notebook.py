@@ -1,8 +1,6 @@
 import sqlite3
 from unittest.mock import MagicMock
 
-import pytest
-
 import ui.notebook as notebook_mod
 from ui.notebook import NotebookUI, _to_dict, render_notebook, render_notebook_view
 
