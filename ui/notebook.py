@@ -1,11 +1,13 @@
-import sys
-import os
 import html
+import os
+import sys
+from typing import Optional
 
 # Ana dizini Python yoluna ekle (engine ve db klasörlerini bulabilmesi için)
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import streamlit as st
+
 from engine import clue_engine, contradiction
 
 
@@ -426,7 +428,7 @@ class NotebookUI:
             self.list_caught_contradictions(session_id=sid)
 
 
-def render_notebook(session_id: int = None):
+def render_notebook(session_id: Optional[int] = None):
     """app.py entegrasyonu için ana not defteri görünümü (room_view ile uyumlu)."""
     notebook = NotebookUI()
     notebook.render(session_id=session_id)

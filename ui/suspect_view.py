@@ -81,9 +81,8 @@ def _pick_suspect(suspects: list[dict], caught_by_suspect: dict[int, int]) -> di
     for col, s in zip(cols, suspects):
         is_cur = s["id"] == st.session_state.interrogated_suspect
         lies = caught_by_suspect.get(s["id"], 0)
-        with col:
-            with st.container(key=f"pick_{'cur_' if is_cur else ''}{s['id']}"):
-                raw_html(f"""
+        with col, st.container(key=f"pick_{'cur_' if is_cur else ''}{s['id']}"):
+            raw_html(f"""
                     <div class="pick">
                         <div class="mini">{mugshot_svg(s['name'], s['id'])}</div>
                         <div>
@@ -92,12 +91,12 @@ def _pick_suspect(suspects: list[dict], caught_by_suspect: dict[int, int]) -> di
                         </div>
                     </div>
                 """)
-                if is_cur:
-                    st.button("🎙️ Sorguda", key=f"suspect_pick_{s['id']}", width="stretch", disabled=True)
-                elif st.button("Sorgula ➜", key=f"suspect_pick_{s['id']}", width="stretch"):
-                    st.session_state.interrogated_suspect = s["id"]
-                    st.session_state.pop("last_fail", None)
-                    st.rerun()
+            if is_cur:
+                st.button("🎙️ Sorguda", key=f"suspect_pick_{s['id']}", width="stretch", disabled=True)
+            elif st.button("Sorgula ➜", key=f"suspect_pick_{s['id']}", width="stretch"):
+                st.session_state.interrogated_suspect = s["id"]
+                st.session_state.pop("last_fail", None)
+                st.rerun()
     return next(s for s in suspects if s["id"] == st.session_state.interrogated_suspect)
 
 
@@ -159,7 +158,7 @@ def render_suspect_view(session_id: int, scenario_key: str | None = None):
     stmt_owner = {}
     for s in suspects:
         for row in interrogation.get_available_statements(session_id, s["id"]):
-            stmt_owner[row["id"]] = s["id"]
+            stmt_owner[dict(row)["id"]] = s["id"]
     caught_by_suspect: dict[int, int] = {}
     for stmt_id in caught_by_statement:
         owner = stmt_owner.get(stmt_id)

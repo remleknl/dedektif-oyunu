@@ -36,6 +36,8 @@ def init_db(seed: bool = False) -> None:
     with get_connection() as conn:
         if conn.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
             _drop_all_tables(conn)
+        # Şema ve seed, repoda sürümlenen sabit dosyalardır; kullanıcı girdisi içermez.
+        # SonarQube S3649 bu yüzden sonar-project.properties içinde bu dosya için kapatıldı.
         conn.executescript(SCHEMA.read_text(encoding="utf-8"))
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         if seed:
