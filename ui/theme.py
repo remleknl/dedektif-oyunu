@@ -149,8 +149,8 @@ def apply_base_theme() -> None:
 
 
 def esc(text) -> str:
-    """HTML'e gömülecek metin için kaçış (kesme işaretleri olduğu gibi kalır)."""
-    return html.escape(str(text if text is not None else ""), quote=False)
+    """HTML metin ve niteliklerinde güvenli kullanım için kaçış uygular."""
+    return html.escape(str(text if text is not None else ""), quote=True)
 
 
 def tr_upper(text) -> str:
