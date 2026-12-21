@@ -1,3 +1,4 @@
+import hashlib
 import sqlite3
 from pathlib import Path
 from typing import Optional
@@ -41,9 +42,52 @@ def init_db(seed: bool = False) -> None:
         conn.executescript(SCHEMA.read_text(encoding="utf-8"))
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         if seed:
-            existing_count = conn.execute("SELECT COUNT(*) FROM scenarios").fetchone()[0]
-            if existing_count == 0:
-                conn.executescript(SEED.read_text(encoding="utf-8"))
+            _sync_seed(conn)
+
+
+# seed.sql yeniden yüklenmeden önce çalışır: önce senaryo satırlarına bağlı oyun
+# kayıtları, sonra senaryo içeriği silinir (yabancı anahtarlar yüzünden bu sırayla).
+# Kullanıcı hesaplarına dokunulmaz. Sayaçlar sıfırlanır ki numaralar her yüklemede
+# aynı başlasın (seed.sql senaryolara id vermiyor).
+_CLEAR_CONTENT_SQL = """
+DELETE FROM session_contradictions;
+DELETE FROM session_interrogations;
+DELETE FROM session_clues;
+DELETE FROM game_sessions;
+DELETE FROM contradictions;
+DELETE FROM statements;
+DELETE FROM clues;
+DELETE FROM suspects;
+DELETE FROM rooms;
+DELETE FROM scenarios;
+DELETE FROM sqlite_sequence WHERE name IN (
+    'session_contradictions', 'session_interrogations', 'session_clues', 'game_sessions',
+    'contradictions', 'statements', 'clues', 'suspects', 'rooms', 'scenarios'
+);
+"""
+
+
+def _sync_seed(conn: sqlite3.Connection) -> None:
+    """seed.sql değiştiyse senaryo içeriğini yeniden yükler.
+
+    Yüklenen seed.sql'in özeti app_meta tablosunda tutulur. Özet farklıysa (ya da
+    veritabanı boşsa) senaryo tabloları boşaltılıp seed.sql yeniden çalıştırılır.
+    Eski içeriğe bağlı oyun oturumları da silinir; kullanıcı hesapları korunur.
+    """
+    seed_sql = SEED.read_text(encoding="utf-8")
+    seed_hash = hashlib.sha256(seed_sql.encode("utf-8")).hexdigest()
+    row = conn.execute("SELECT value FROM app_meta WHERE key = 'seed_hash'").fetchone()
+    has_content = conn.execute("SELECT COUNT(*) FROM scenarios").fetchone()[0] > 0
+    if has_content and row is not None and row[0] == seed_hash:
+        return
+
+    conn.executescript("BEGIN;\n" + _CLEAR_CONTENT_SQL + seed_sql + "\nCOMMIT;")
+    conn.execute(
+        "INSERT INTO app_meta (key, value) VALUES ('seed_hash', ?) "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (seed_hash,),
+    )
+    conn.commit()
 
 
 # â”€â”€ Senaryolar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

@@ -124,3 +124,9 @@ CREATE TABLE IF NOT EXISTS session_contradictions (
     caught_at        TEXT    NOT NULL DEFAULT (datetime('now')),
     UNIQUE (session_id, contradiction_id)
 );
+
+-- Uygulama meta verisi (ör. yüklenen seed.sql'in özeti: seed_hash)
+CREATE TABLE IF NOT EXISTS app_meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
