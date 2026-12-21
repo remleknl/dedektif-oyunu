@@ -4,6 +4,7 @@ from __future__ import annotations
 import streamlit as st
 
 from db.auth import (
+    RESET_CODE_SENT_MSG,
     create_reset_code,
     issue_login_token,
     login_user,
@@ -290,33 +291,72 @@ def _register_form() -> None:
                 st.error(msg)
 
 
+def _send_reset_code() -> None:
+    """1. adım: girilen e-postaya doğrulama kodu gönderir (buton geri çağrısı)."""
+    email = st.session_state.get("reset_email_input", "").strip()
+    if not email:
+        st.session_state.reset_flash = ("error", "Lütfen kayıtlı e-posta adresini gir.")
+        return
+    with get_connection() as conn:
+        code, msg = create_reset_code(conn, email)
+    if msg != RESET_CODE_SENT_MSG:
+        # Kod oluşturuldu ama e-posta gönderilemedi (ör. SMTP ayarı yok).
+        st.session_state.reset_flash = ("error", msg)
+        return
+    st.session_state.reset_email = email
+    st.session_state.reset_debug_code = code  # yalnızca ALLOW_DEBUG_RESET_CODE açıkken dolu
+    st.session_state.reset_flash = None
+
+
+def _change_reset_email() -> None:
+    for key in ("reset_email", "reset_debug_code", "reset_flash"):
+        st.session_state.pop(key, None)
+
+
+def _confirm_reset() -> None:
+    """2. adım: kodu ve yeni şifreyi doğrular (form geri çağrısı)."""
+    code = st.session_state.get("reset_code_input", "").strip()
+    new_pw = st.session_state.get("reset_new_pw", "")
+    if new_pw != st.session_state.get("reset_new_pw_2", ""):
+        st.session_state.reset_flash = ("error", "Yeni şifreler birbiriyle eşleşmiyor.")
+        return
+    with get_connection() as conn:
+        ok, msg = reset_password_with_code(conn, st.session_state.reset_email, code, new_pw)
+    if ok:
+        _change_reset_email()
+        st.session_state.reset_flash = ("success", msg + " Artık 🔑 Giriş Yap sekmesinden girebilirsin.")
+    else:
+        st.session_state.reset_flash = ("error", msg)
+
+
 def _reset_form() -> None:
-    st.caption("1. Adım: Kayıtlı e-posta adresini girip 6 haneli doğrulama kodu oluştur.")
-    reset_email = st.text_input("E-posta Adresin", key="reset_email_input")
+    flash = st.session_state.pop("reset_flash", None)
+    email = st.session_state.get("reset_email")
 
-    if st.button("6 Haneli Doğrulama Kodu Gönder", width="stretch"):
-        with get_connection() as conn:
-            code, msg = create_reset_code(conn, reset_email)
-        if code:
-            st.success(msg)
-        else:
-            st.error(msg)
+    if not email:
+        st.caption("1. Adım: Kayıtlı e-posta adresini gir, sana 6 haneli bir doğrulama kodu gönderelim.")
+        st.text_input("E-posta Adresin", key="reset_email_input")
+        st.button("6 Haneli Doğrulama Kodu Gönder", width="stretch", on_click=_send_reset_code)
+    else:
+        st.caption("2. Adım: E-postana gelen 6 haneli kodu ve yeni şifreni gir.")
+        st.info(
+            f"Kayıtlıysa **{email}** adresine bir kod gönderdik (10 dakika geçerli). "
+            "Gelen kutunda yoksa istenmeyen klasörüne de bak."
+        )
+        debug_code = st.session_state.get("reset_debug_code")
+        if debug_code:
+            st.warning(f"Geliştirici modu: doğrulama kodu **{debug_code}**")
+        with st.form("reset_confirm_form", clear_on_submit=True, border=False):
+            st.text_input("6 Haneli Kod", max_chars=6, key="reset_code_input")
+            st.text_input(
+                "Yeni Şifre (en az 8 karakter, büyük/küçük harf ve rakam)",
+                type="password",
+                key="reset_new_pw",
+            )
+            st.text_input("Yeni Şifre Tekrar", type="password", key="reset_new_pw_2")
+            st.form_submit_button("Şifreyi Güncelle", width="stretch", on_click=_confirm_reset)
+        st.button("↩ Farklı e-posta kullan / kodu yeniden iste", on_click=_change_reset_email)
 
-    st.caption("2. Adım: E-postana gelen 6 haneli kodu ve yeni şifreni girerek şifreni güncelle.")
-    with st.form("reset_confirm_form", clear_on_submit=True, border=False):
-        confirm_email = st.text_input("E-posta Adresi", value=reset_email)
-        code_input = st.text_input("6 Haneli Kod", max_chars=6)
-        new_pw = st.text_input("Yeni Şifre (en az 8 karakter, büyük/küçük harf ve rakam)", type="password")
-        new_pw_2 = st.text_input("Yeni Şifre Tekrar", type="password")
-        confirm_btn = st.form_submit_button("Şifreyi Güncelle", width="stretch")
-
-    if confirm_btn:
-        if new_pw != new_pw_2:
-            st.error("Yeni şifreler birbiriyle eşleşmiyor.")
-        else:
-            with get_connection() as conn:
-                ok, msg = reset_password_with_code(conn, confirm_email, code_input, new_pw)
-            if ok:
-                st.success(msg)
-            else:
-                st.error(msg)
+    if flash:
+        kind, text = flash
+        (st.success if kind == "success" else st.error)(text)

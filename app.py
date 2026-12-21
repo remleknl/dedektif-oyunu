@@ -14,6 +14,7 @@ from db.auth import (
     revoke_login_token,
 )
 from db.db import get_clue, get_connection, get_room, init_db
+from db.env import load_env_file
 from ui.accusation_view import show_accusation
 from ui.end_view import show_end
 from ui.game_guide import brief_needed, render_brief_screen, render_hud
@@ -33,6 +34,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+load_env_file()  # .env içindeki SMTP ayarları (şifre sıfırlama e-postası)
 init_db(seed=True)
 apply_base_theme()
 
