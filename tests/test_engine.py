@@ -29,13 +29,24 @@ def test_exactly_one_killer_and_it_is_banu(fresh_db):
     assert [k["name"] for k in killers] == ["Banu Tekin"]
 
 
-def test_after_clue_statement_unlocks_when_clue_collected(fresh_db):
+def test_after_clue_statement_unlocks_only_after_lie_is_caught(fresh_db):
     sid = session.start_game("Test")
     before = {s["id"] for s in interrogation.get_available_statements(sid, BANU)}
     clue_engine.collect_clue(sid, 5)  # Saat Çizelgesi
+    collected_only = {s["id"] for s in interrogation.get_available_statements(sid, BANU)}
+    assert contradiction.confront(sid, statement_id=1, clue_id=5) is not None
     after = {s["id"] for s in interrogation.get_available_statements(sid, BANU)}
     assert before == {1}
+    assert collected_only == {1}  # delili toplamak yetmez
     assert after == {1, 2}
+
+
+def test_wrong_clue_does_not_unlock_statement(fresh_db):
+    sid = session.start_game("Test")
+    for clue_id in (1, 5):
+        clue_engine.collect_clue(sid, clue_id)
+    assert contradiction.confront(sid, statement_id=1, clue_id=1) is None
+    assert {s["id"] for s in interrogation.get_available_statements(sid, BANU)} == {1}
 
 
 def test_collect_clue_is_idempotent(fresh_db):

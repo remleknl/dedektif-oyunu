@@ -30,3 +30,16 @@ def test_each_scenario_has_one_killer(fresh_db):
             "SELECT scenario_key, SUM(is_killer) AS k FROM suspects GROUP BY scenario_key"
         ).fetchall()
     assert {r["scenario_key"]: r["k"] for r in rows} == {"easy_karaca": 1, "medium_vaka": 1, "hard_vaka": 1}
+
+
+def test_after_clue_statements_unlock_by_catching_a_lie(fresh_db):
+    """Delille açılan her ifadenin delili, aynı şüphelinin bir yalanını çürütmeli; yoksa ifade
+    çelişki yakalanarak açılamaz (yalnızca delil toplanınca açılan yedek kurala düşer)."""
+    with db.get_connection() as conn:
+        rows = conn.execute(
+            """SELECT s.id FROM statements s
+               WHERE s.trigger_type = 'after_clue' AND NOT EXISTS (
+                   SELECT 1 FROM contradictions c JOIN statements lie ON lie.id = c.statement_id
+                   WHERE c.clue_id = s.trigger_clue AND lie.suspect_id = s.suspect_id)"""
+        ).fetchall()
+    assert [r["id"] for r in rows] == []

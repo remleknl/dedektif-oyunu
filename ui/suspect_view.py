@@ -125,11 +125,15 @@ def _confront_row(session_id: int, suspect: dict, stmt_id: int, collected_clues:
             if st.button("⚡ Delili Sun", key=f"confront_btn_{stmt_id}", width="stretch",
                          type="primary", disabled=chosen_clue_id is None):
                 interrogation.interrogate(session_id, suspect["id"], stmt_id)
+                before = {s["id"] for s in interrogation.get_available_statements(session_id, suspect["id"])}
                 result = contradiction.confront(session_id, stmt_id, chosen_clue_id)
                 if result is not None:
                     st.session_state.just_caught = stmt_id
                     st.session_state.pop("last_fail", None)
                     st.toast("Yalanı yakaladın!", icon="⚡")
+                    after = {s["id"] for s in interrogation.get_available_statements(session_id, suspect["id"])}
+                    if after - before:
+                        st.toast(f"{suspect['name']} köşeye sıkıştı ve yeni bir ifade verdi!", icon="🗣️")
                 else:
                     fails = st.session_state.get("fail_count", 0)
                     st.session_state.fail_count = fails + 1
@@ -212,7 +216,7 @@ def render_suspect_view(session_id: int, scenario_key: str | None = None):
             stmt_id = stmt["id"]
             caught = caught_by_statement.get(stmt_id)
             failed_here = last_fail and last_fail.get("stmt") == stmt_id
-            new_badge = ' · <span class="new">🔍 DELİLLE AÇILAN İFADE</span>' \
+            new_badge = ' · <span class="new">🔓 YALAN ÇÜRÜTÜLÜNCE AÇILAN İFADE</span>' \
                 if stmt.get("trigger_type") == "after_clue" else ""
             stamp = f'<span class="stamp{" stamp-slam" if just_caught == stmt_id else ""}">YALAN!</span>' \
                 if caught else ""

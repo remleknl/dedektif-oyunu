@@ -97,6 +97,10 @@ def test_hard_scenario_after_clue_unlocks_for_all_suspects(
     assert before == {initial_stmt_id}
 
     clue_engine.collect_clue(sid, trigger_clue_id)
+    collected_only = {s["id"] for s in interrogation.get_available_statements(sid, suspect_id)}
+    assert collected_only == {initial_stmt_id}  # delili toplamak yetmez, yalanı çürütmek gerek
+
+    assert contradiction.confront(sid, statement_id=initial_stmt_id, clue_id=trigger_clue_id) is not None
     after = {s["id"] for s in interrogation.get_available_statements(sid, suspect_id)}
     assert after == {initial_stmt_id, unlocked_stmt_id}
 

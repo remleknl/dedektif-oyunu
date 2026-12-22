@@ -12,6 +12,7 @@ from db.db import (
     get_scenario_by_slug,
     get_scenario_contradictions,
     get_scenario_totals,
+    get_unlocked_statement_ids,
 )
 from engine.clue_engine import get_collected_clues
 from engine.contradiction import get_caught_contradictions
@@ -22,7 +23,7 @@ STEPS = [
     ("🔎", "Olay Yerini İncele",
      "Mekânları gez, sahnedeki parlayan büyüteçlere tıkla ve delilleri çantana koy."),
     ("🗣️", "Şüphelileri Sorgula",
-     "İfadeleri dinle. Bazı ifadeler ancak ilgili delili bulunca ortaya çıkar."),
+     "İfadeleri dinle. Bir yalanı çürütünce şüpheli yeni bir itirafta bulunabilir."),
     ("⚡", "Yalanı Yakala",
      "Şüpheli bir ifadeye doğru delili sun. Çelişiyorsa yalan yakalanır."),
     ("⚖️", "Katili Suçla",
@@ -241,11 +242,12 @@ def next_step(session_id, scenario_key: str, mode: str = "full") -> tuple[str, s
     """
     collected = {c["id"] for c in get_collected_clues(session_id)} if session_id else set()
     caught = get_caught_contradiction_ids(session_id) if session_id else set()
+    unlocked = get_unlocked_statement_ids(session_id, scenario_key) if session_id else set()
 
     rows = get_scenario_contradictions(scenario_key)
 
     def catchable(r) -> bool:
-        statement_visible = r["trigger_type"] == "initial" or r["trigger_clue"] in collected
+        statement_visible = r["trigger_type"] == "initial" or r["statement_id"] in unlocked
         return r["id"] not in caught and r["clue_id"] in collected and statement_visible
 
     total_clues, total_contradictions = _scenario_totals(scenario_key)
