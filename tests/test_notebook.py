@@ -1,9 +1,8 @@
 import sqlite3
 from unittest.mock import MagicMock
 
-import pytest
-
 import ui.notebook as notebook_mod
+import ui.theme as theme_mod
 from ui.notebook import NotebookUI, _to_dict, render_notebook, render_notebook_view
 
 
@@ -19,6 +18,7 @@ def _setup_mock_streamlit(monkeypatch, session_id=1):
     fake_st.text_input.return_value = ""
     fake_st.toggle.return_value = False
     monkeypatch.setattr(notebook_mod, "st", fake_st)
+    monkeypatch.setattr(theme_mod, "st", fake_st)  # raw_html (delil kartları) da yakalansın
     return fake_st
 
 
@@ -92,7 +92,7 @@ def test_fetch_methods_with_custom_engine_and_missing_session():
 
 def test_get_room_map_handles_engine_error_gracefully(monkeypatch):
     def _broken_rooms():
-        raise RuntimeError("Veritabanı bağlantı hatası")
+        raise sqlite3.OperationalError("Veritabanı bağlantı hatası")
 
     monkeypatch.setattr(notebook_mod.clue_engine, "get_rooms", _broken_rooms)
     assert NotebookUI()._get_room_map() == {}
@@ -146,3 +146,20 @@ def test_integration_notebook_with_seeded_db(fresh_db):
     assert len(room_map) > 0
     assert ui._fetch_collected_clues(99999) == []
     assert ui._fetch_caught_contradictions(99999) == []
+
+
+def test_clue_card_without_optional_badges_has_no_blank_lines(monkeypatch):
+    """Anahtar ipucu / oda rozeti yokken boş satır kalırsa Markdown kartı kod bloğu gösterir."""
+    fake_st = _setup_mock_streamlit(monkeypatch, session_id=1)
+    ui = NotebookUI(engine=MagicMock())
+
+    ui._render_single_clue_card(
+        {"id": 7, "name": "Kulis Görevlisinin İfadesi", "description": "Saat 21.15'te başladı.",
+         "clue_type": "witness", "is_key_clue": False},
+        room_map={},
+    )
+
+    card = next(c.args[0] for c in fake_st.markdown.call_args_list if "nb-clue-desc" in c.args[0])
+    lines = card.splitlines()
+    assert all(line.strip() for line in lines)
+    assert not any(line.startswith(" ") for line in lines)  # girintili satır = kod bloğu

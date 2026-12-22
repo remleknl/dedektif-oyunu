@@ -1,19 +1,25 @@
+"""Olay Yeri: mekân seçimi, büyüteçli sahne, delil incelemesi ve dedektif çantası (envanter).
+
+Büyüteçler sahnenin üzerine CSS ile yerleştirilmiş Streamlit düğmeleridir: tıklayınca sayfa
+yenilenmez, kaydırma konumu korunur. Eski ?clue_id=... bağlantıları da hâlâ delil penceresini açar.
+"""
 import os
 import sys
-import base64
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import streamlit as st
+
 from db.db import (
-    init_db,
-    get_scenario_by_slug,
-    get_rooms_by_scenario,
-    get_clues_in_room,
-    get_clue,
     collect_clue,
+    get_clue,
+    get_clues_in_room,
     get_collected_clue_ids,
+    get_rooms_by_scenario,
+    get_scenario_by_slug,
+    init_db,
 )
+from ui.theme import asset_b64, asset_path, esc, raw_html
 
 ROOM_ICONS = {
     "Çalışma Odası (Olay Yeri)": "🖋️",
@@ -21,223 +27,100 @@ ROOM_ICONS = {
     "Kütüphane": "📚",
 }
 
+_CSS = """
+<style>
+/* ── Mekân kartları ── */
+div[class*="st-key-loc_"] {
+    background: linear-gradient(180deg, #171c27 0%, #10141c 100%);
+    border: 1px solid rgba(212,175,55,0.22); border-radius: 12px; padding: 8px 8px 10px 8px;
+    transition: border-color .15s ease, transform .15s ease;
+}
+div[class*="st-key-loc_"]:hover { border-color: rgba(212,175,55,0.6); transform: translateY(-2px); }
+div[class*="st-key-loc_"] img { border-radius: 8px; height: 92px; object-fit: cover; filter: brightness(0.62) saturate(0.8); }
+div[class*="st-key-loc_cur_"] { border-color: #f6e05e; box-shadow: 0 0 0 1px rgba(246,224,94,0.4), 0 10px 24px rgba(0,0,0,0.5); }
+div[class*="st-key-loc_cur_"] img { filter: none; }
+.loc-name { font-family: 'Cinzel', serif; font-weight: 800; color: #f6e05e; font-size: 14.5px; margin-top: 6px; }
+.loc-meta { font-size: 12px; color: #a0aec0; }
+.loc-meta .done { color: #68d391; }
 
-@st.cache_data(show_spinner=False)
-def get_cached_base64_file(bin_file: str) -> str:
-    """Dosyayı diskten bir kez okuyup önbelleğe alır."""
-    if bin_file and os.path.exists(bin_file):
-        with open(bin_file, "rb") as f:
-            return base64.b64encode(f.read()).decode()
-    return ""
+/* ── Sahne ── */
+/* Sahne, anahtarlı bir Streamlit konteyneri (.st-key-scene); görseli ayrıca basılan <style> verir. */
+.st-key-scene {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; margin-top: 14px; gap: 0;
+    background-color: #1a202c; background-size: cover; background-position: center;
+    border-radius: 14px; overflow: hidden;
+    border: 1px solid rgba(212,175,55,0.45); box-shadow: 0 30px 70px rgba(0,0,0,0.85);
+}
+/* Başlık / açıklama katmanı tüm sahneyi kaplar, tıklamaları büyüteçlere bırakır. */
+.st-key-scene [data-testid="stElementContainer"]:has(.scene-overlay) {
+    position: absolute; inset: 0; margin: 0; pointer-events: none; z-index: 1;
+}
+.scene-overlay { position: absolute; inset: 0; }
+.scene-overlay::before { content: ""; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,0.65) 100%); }
+.scene-top { position: absolute; left: 0; right: 0; top: 0; padding: 18px 24px 40px 24px;
+    background: linear-gradient(180deg, rgba(10,12,16,0.9) 0%, rgba(10,12,16,0) 100%); }
+.scene-top .g-title { font-size: 28px; }
+.scene-bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 24px 16px 24px;
+    font-family: 'Special Elite', monospace; color: #e2e8f0; font-size: 15px;
+    background: linear-gradient(0deg, rgba(10,12,16,0.92) 0%, rgba(10,12,16,0) 100%); }
+/* Büyüteç düğmeleri: konumlarını render_interactive_scene'in bastığı <style> verir. */
+.st-key-scene div[class*="st-key-hs_"] {
+    position: absolute; transform: translate(-50%, -50%); width: 54px !important; z-index: 3;
+}
+div[class*="st-key-hs_"] button {
+    width: 54px; height: 54px; min-height: 54px; padding: 0; border-radius: 50%;
+    font-size: 24px; line-height: 1; transition: transform .15s ease;
+}
+div[class*="st-key-hs_"] button:hover { transform: scale(1.18); }
+div[class*="st-key-hs_"] button p { font-size: inherit; }
+@keyframes hs-pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(246,224,94,0.75), inset 0 0 14px rgba(246,224,94,0.5); }
+    70%  { box-shadow: 0 0 0 18px rgba(246,224,94,0), inset 0 0 14px rgba(246,224,94,0.5); }
+    100% { box-shadow: 0 0 0 0 rgba(246,224,94,0), inset 0 0 14px rgba(246,224,94,0.5); }
+}
+div[class*="st-key-hs_p_"] button {
+    background: rgba(20,16,8,0.55); border: 2px solid #f6e05e; animation: hs-pulse 1.8s infinite;
+}
+div[class*="st-key-hs_f_"] button {
+    background: rgba(20,40,28,0.75); border: 2px solid #68d391; color: #9ae6b4; font-size: 20px; opacity: .8;
+}
+
+/* ── Dedektif çantası (envanter) ── */
+.st-key-inventory {
+    margin-top: 16px; padding: 12px 14px 6px 14px; border-radius: 12px;
+    background: linear-gradient(180deg, #241c13 0%, #19130d 100%);
+    border: 1px solid rgba(212,175,55,0.3); box-shadow: inset 0 2px 14px rgba(0,0,0,0.6);
+}
+.inv-title { font-family: 'Cinzel', serif; font-weight: 800; color: #d4af37; letter-spacing: 2px; font-size: 14px; }
+.st-key-inventory img { border-radius: 6px; height: 74px; object-fit: cover; border: 1px solid rgba(212,175,55,0.5); }
+.inv-name { font-size: 11.5px; color: #e2e8f0; text-align: center; line-height: 1.25; margin-top: 2px; }
+.inv-empty {
+    height: 74px; border-radius: 6px; border: 1px dashed rgba(212,175,55,0.25);
+    display: flex; align-items: center; justify-content: center; color: rgba(212,175,55,0.35);
+    font-family: 'Cinzel', serif; font-size: 26px; background: rgba(0,0,0,0.25);
+}
+
+/* ── Delil penceresi ── */
+.polaroid { background: #f5f1e6; padding: 12px 12px 44px 12px; transform: rotate(-2.5deg);
+            box-shadow: 0 18px 40px rgba(0,0,0,0.7); position: relative; }
+.polaroid img { width: 100%; height: 330px; object-fit: cover; display: block; }
+.polaroid .cap { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center;
+                 font-family: 'Special Elite', monospace; color: #2b2118; font-size: 15px; }
+.evidence-tag { position: relative; padding: 22px 24px; min-height: 330px; }
+.evidence-tag .ref { font-size: 13px; letter-spacing: 3px; color: #7a5c2e; }
+.evidence-tag .room { font-size: 12px; color: #7a5c2e; margin-top: 2px; }
+.evidence-tag .nm { font-family: 'Cinzel', serif; font-weight: 900; font-size: 24px; color: #2b2118; margin: 12px 0 10px 0; }
+.evidence-tag .ds { font-size: 16px; line-height: 1.7; color: #2b2118; }
+.evidence-tag .stamp { position: absolute; right: 18px; bottom: 18px; color: #b83232; font-size: 15px; }
+.evidence-tag::before { content: ""; position: absolute; top: -8px; left: 22px; width: 16px; height: 16px;
+                        border-radius: 50%; background: #0a0c10; box-shadow: 0 0 0 4px #b8a27a; }
+</style>
+"""
 
 
-def apply_detective_theme():
-    """Genel noir dedektif tema stilleri, büyüteçler ve atmosferik popup tasarımı."""
-    st.markdown("""
-        <style>
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&display=swap');
-
-        .stApp {
-            background-color: #0b0e14;
-            font-family: 'Inter', sans-serif;
-            color: #e2e8f0;
-        }
-
-        /* Sidebar Çantası */
-        [data-testid="stSidebar"] {
-            background-color: rgba(22, 16, 12, 0.96) !important;
-            border-right: 2px solid #d4af37 !important;
-            box-shadow: 5px 0 15px rgba(0,0,0,0.7);
-        }
-        .sidebar-title {
-            font-family: 'Cinzel', serif;
-            color: #d4af37;
-            font-size: 18px;
-            font-weight: 700;
-            text-align: center;
-            border-bottom: 2px double rgba(212, 175, 55, 0.5);
-            padding-bottom: 10px;
-            margin-bottom: 12px;
-        }
-        .sidebar-item {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(212, 175, 55, 0.2);
-            padding: 8px 12px;
-            border-radius: 6px;
-            margin-bottom: 8px;
-            font-size: 13px;
-        }
-
-        /* Üst Banner */
-        .case-header {
-            background: linear-gradient(90deg, rgba(20, 24, 33, 0.95) 0%, rgba(30, 36, 48, 0.85) 100%);
-            border: 1px solid rgba(212, 175, 55, 0.4);
-            border-left: 6px solid #d4af37;
-            border-radius: 10px;
-            padding: 14px 20px;
-            margin-bottom: 15px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-        }
-        .case-header-title {
-            font-family: 'Cinzel', serif;
-            font-size: 22px;
-            font-weight: 700;
-            color: #f6e05e;
-            letter-spacing: 1.5px;
-        }
-
-        /* Sahne */
-        .scene-container {
-            position: relative;
-            width: 100%;
-            height: 520px;
-            border-radius: 12px;
-            border: 2px solid rgba(212, 175, 55, 0.4);
-            box-shadow: 0 15px 35px rgba(0,0,0,0.8), inset 0 0 40px rgba(0,0,0,0.9);
-            background-size: 100% 100%;
-            background-position: center;
-            background-repeat: no-repeat;
-            margin-bottom: 25px;
-            overflow: hidden;
-        }
-
-        /* Büyüteçler */
-        .hotspot-anchor {
-            position: absolute;
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-            text-decoration: none !important;
-            transform: translate(-50%, -50%);
-            transition: transform 0.15s ease;
-            z-index: 50;
-            cursor: pointer;
-        }
-        .hotspot-anchor:hover {
-            transform: translate(-50%, -50%) scale(1.3);
-        }
-        .hotspot-pending {
-            background: radial-gradient(circle, #f6e05e 30%, #b78a28 90%);
-            border: 2px solid #ffffff;
-            box-shadow: 0 0 14px rgba(246, 224, 94, 0.9);
-            animation: pulse-gold 1.8s infinite;
-        }
-        .hotspot-collected {
-            background: radial-gradient(circle, #68d391 30%, #276749 90%);
-            border: 2px solid #e2e8f0;
-            box-shadow: 0 0 10px rgba(104, 211, 145, 0.8);
-            opacity: 0.9;
-        }
-        @keyframes pulse-gold {
-            0% { box-shadow: 0 0 0 0 rgba(246, 224, 94, 0.8); }
-            70% { box-shadow: 0 0 0 16px rgba(246, 224, 94, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(246, 224, 94, 0); }
-        }
-
-        /* --- NOİR KRİMİNAL DOSYA POPUP STİLLERİ --- */
-        div[data-testid="stDialog"] div[role="dialog"] {
-            background: #141821 !important;
-            border: 2px solid #d4af37 !important;
-            border-radius: 12px !important;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95), inset 0 0 20px rgba(0,0,0,0.8) !important;
-            max-width: 860px !important;
-            padding: 24px !important;
-        }
-
-        .evidence-photo-frame {
-            background: #1a1e28;
-            padding: 10px;
-            border: 1px solid rgba(212, 175, 55, 0.4);
-            border-radius: 8px;
-            box-shadow: 0 12px 30px rgba(0,0,0,0.8);
-            position: relative;
-        }
-        .evidence-stamp-photo {
-            position: absolute;
-            top: 18px;
-            left: 18px;
-            background: rgba(197, 48, 48, 0.85);
-            color: #fff;
-            font-family: 'Courier Prime', monospace;
-            font-size: 10px;
-            font-weight: bold;
-            letter-spacing: 2px;
-            padding: 3px 8px;
-            border: 1px solid #ff8181;
-            transform: rotate(-8deg);
-            z-index: 5;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
-        }
-
-        .evidence-file-card {
-            background: #f4ede0;
-            color: #2b2118;
-            border-radius: 6px;
-            padding: 24px 28px;
-            border-left: 8px solid #8c2d19;
-            box-shadow: 0 12px 30px rgba(0,0,0,0.7), inset 0 0 25px rgba(160, 130, 95, 0.25);
-            font-family: 'Courier Prime', monospace;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-        .evidence-header-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 2px dashed #8c2d19;
-            padding-bottom: 8px;
-            margin-bottom: 14px;
-        }
-        .evidence-ref-no {
-            font-size: 11px;
-            font-weight: bold;
-            color: #8c2d19;
-            letter-spacing: 2px;
-        }
-        .evidence-room-tag {
-            font-size: 11px;
-            font-weight: 700;
-            color: #5a4634;
-            letter-spacing: 1px;
-        }
-        .evidence-title {
-            font-family: 'Cinzel', serif;
-            font-size: 24px;
-            font-weight: 800;
-            color: #1a1510;
-            margin-bottom: 12px;
-            line-height: 1.2;
-        }
-        .evidence-body-text {
-            font-size: 14.5px;
-            line-height: 1.6;
-            color: #2b2118;
-            background: rgba(255, 255, 255, 0.4);
-            padding: 12px 14px;
-            border-radius: 4px;
-            border: 1px solid rgba(140, 45, 25, 0.15);
-            font-style: italic;
-        }
-        .evidence-classified-stamp {
-            align-self: flex-end;
-            margin-top: 14px;
-            font-size: 12px;
-            font-weight: bold;
-            letter-spacing: 3px;
-            color: #c53030;
-            border: 2px solid #c53030;
-            padding: 3px 10px;
-            transform: rotate(-3deg);
-            opacity: 0.85;
-        }
-        </style>
-    """, unsafe_allow_html=True)
+def apply_room_theme() -> None:
+    st.markdown(_CSS, unsafe_allow_html=True)
 
 
 def _persist_clue_collection(session_id, clue_id: int) -> None:
@@ -261,43 +144,33 @@ def _load_collected_ids(session_id) -> set[int]:
     return set(st.session_state.get("local_collected_clues", set()))
 
 
-@st.dialog("🔎 OLAY YERİ DELİL DOSYASI", width="large")
+@st.dialog("DELİL İNCELEMESİ", width="large")
 def show_clue_investigation(clue: dict, room_name: str, session_id):
-    """Genişletilmiş, sinematik kriminal rapor pop-up'ı."""
-    assets_dir = os.path.join(os.path.dirname(__file__), "..", "assets")
-    clue_img_path = os.path.join(assets_dir, clue.get("image_path") or "")
-
-    col_img, col_info = st.columns([1.5, 1.8], gap="large")
+    """Polaroid fotoğraf ve kriminal etiketle delil incelemesi."""
+    col_img, col_info = st.columns([1.3, 1.6], gap="large")
 
     with col_img:
-        img_base64 = get_cached_base64_file(clue_img_path)
-        if img_base64:
-            st.markdown(f"""
-                <div class="evidence-photo-frame">
-                    <div class="evidence-stamp-photo">KRİMİNAL KAYIT</div>
-                    <img src="data:image/jpeg;base64,{img_base64}" 
-                         style="width: 100%; height: 320px; object-fit: cover; border-radius: 4px; display: block;">
+        img_b64 = asset_b64(clue.get("image_path") or "")
+        if img_b64:
+            raw_html(f"""
+                <div class="polaroid">
+                    <img src="data:image/jpeg;base64,{img_b64}">
+                    <div class="cap">{esc(clue['name'])}</div>
                 </div>
-            """, unsafe_allow_html=True)
+            """)
         else:
             st.info("🔎 Görsel hazırlanıyor...")
 
     with col_info:
-        st.markdown(f"""
-            <div class="evidence-file-card">
-                <div>
-                    <div class="evidence-header-top">
-                        <span class="evidence-ref-no">📁 {clue.get('ref_code') or f"DELİL #{clue['id']}"}</span>
-                        <span class="evidence-room-tag">📍 {room_name.upper()}</span>
-                    </div>
-                    <div class="evidence-title">{clue['name']}</div>
-                    <div class="evidence-body-text">
-                        "{clue.get('description', '')}"
-                    </div>
-                </div>
-                <div class="evidence-classified-stamp">DEDEKTİF NOTU ALINDI</div>
+        raw_html(f"""
+            <div class="g-paper evidence-tag">
+                <div class="ref">{esc(clue.get('ref_code') or f"DELİL #{clue['id']}")}</div>
+                <div class="room">📍 {esc(room_name)}</div>
+                <div class="nm">{esc(clue['name'])}</div>
+                <div class="ds">{esc(clue.get('description', ''))}</div>
+                <span class="stamp">İNCELENDİ</span>
             </div>
-        """, unsafe_allow_html=True)
+        """)
 
     st.write("")
     already_collected = int(clue["id"]) in _load_collected_ids(session_id)
@@ -318,7 +191,7 @@ def show_clue_investigation(clue: dict, room_name: str, session_id):
                 st.toast(f"'{clue['name']}' çantana kaldırıldı!", icon="💼")
                 st.query_params.clear()
                 st.rerun()
-            st.caption("Delili sakla, odaları gezmeye devam et.")
+            st.caption("Delili sakla, mekânları gezmeye devam et.")
 
     with c3:
         label = "🗣️ Sorguda Kullan" if already_collected else "🗣️ Çantaya Koy ve Sorgula"
@@ -332,151 +205,102 @@ def show_clue_investigation(clue: dict, room_name: str, session_id):
         st.caption("Sorgu Odası'na geç; bu delil yüzleştirmede hazır seçili gelir.")
 
 
-def render_sidebar(scenario: dict, rooms: list[dict], current_room: dict, collected_ids: set[int]):
-    """Sol menüdeki çanta, menü dönüşü ve ses kontrolü."""
-    st.sidebar.markdown('<div class="sidebar-title">💼 DEDEKTİF ÇANTASI</div>', unsafe_allow_html=True)
-    st.sidebar.caption(f"📁 **Vaka:** {scenario['title']} ({scenario['level']})")
-
-    if st.sidebar.button("⬅️ Ana Menüye Dön", width="stretch"):
-        st.session_state.page = "home"
-        st.session_state.session_id = None
-        st.query_params.clear()
-        st.rerun()
-
-    st.session_state.setdefault("audio_enabled", True)
-    st.session_state.setdefault("active_suspect_clue", None)
-
-    assets_dir = os.path.join(os.path.dirname(__file__), "..", "assets")
-    audio_on = st.sidebar.toggle("📻 Olay Yeri Ambiyansı", value=st.session_state.audio_enabled)
-    if audio_on != st.session_state.audio_enabled:
-        st.session_state.audio_enabled = audio_on
-        st.rerun()
-
-    sound_file = current_room.get("ambient_path") or "fireplace_ambient.mp3"
-    sound_path = os.path.join(assets_dir, sound_file)
-
-    if os.path.exists(sound_path):
-        if st.session_state.audio_enabled:
-            st.sidebar.caption(f"🎶 *{current_room['name']} havası çalıyor...*")
-            audio_base64 = get_cached_base64_file(sound_path)
-            target_volume = float(current_room.get("volume") or 0.0005)
-
-            audio_player_html = f"""
-            <audio id="ambient-player" src="data:audio/mp3;base64,{audio_base64}" autoplay loop style="display:none;"></audio>
-            <script>
-                var player = document.getElementById("ambient-player");
-                if (player) {{
-                    player.volume = {target_volume};
-                    var promise = player.play();
-                    if (promise !== undefined) {{
-                        promise.catch(function() {{
-                            document.addEventListener('click', function() {{
-                                player.play();
-                            }}, {{ once: true }});
-                        }});
-                    }}
-                }}
-            </script>
-            """
-            st.sidebar.markdown(audio_player_html, unsafe_allow_html=True)
-        else:
-            st.sidebar.caption("🔇 *Ambiyans kapatıldı.*")
-
-    st.sidebar.markdown("---")
-
-    collected_entries = []
-    total_clues_count = 0
-    for r in rooms:
-        r_clues = [dict(c) for c in get_clues_in_room(r["id"])]
-        total_clues_count += len(r_clues)
-        for c in r_clues:
-            if int(c["id"]) in collected_ids:
-                collected_entries.append((c, r["name"]))
-
-    collected_count = len(collected_entries)
-    st.sidebar.markdown(f"**Toplanan Deliller ({collected_count} / {total_clues_count})**")
-    progress = collected_count / total_clues_count if total_clues_count > 0 else 0
-    st.sidebar.progress(progress)
-
-    if st.session_state.active_suspect_clue:
-        st.sidebar.success(f"🎯 **Sorgu Masasında:**\n\n*{st.session_state.active_suspect_clue['name']}*")
-
-    st.sidebar.markdown("---")
-    if not collected_entries:
-        st.sidebar.info("💼 Çantanız henüz boş. Odalardaki şüpheli nesneleri inceleyip toplayın.")
-    else:
-        for clue, room_name in collected_entries:
-            st.sidebar.markdown(f"""
-                <div class="sidebar-item">
-                    <strong>📜 {clue['name']}</strong><br>
-                    <small>📍 {room_name}</small>
-                </div>
-            """, unsafe_allow_html=True)
+def _render_location_cards(rooms: list[dict], current_id: int, clues_by_room: dict, collected: set[int]) -> None:
+    """Mekân seçimi: görselli kartlar; her kartta bulunan/toplam delil sayısı."""
+    cols = st.columns(len(rooms))
+    for col, room in zip(cols, rooms):
+        is_cur = room["id"] == current_id
+        r_clues = clues_by_room.get(room["id"], [])
+        found = sum(1 for c in r_clues if c["id"] in collected)
+        done = bool(r_clues) and found == len(r_clues)
+        icon = ROOM_ICONS.get(room["name"], "🚪")
+        with col, st.container(key=f"loc_{'cur_' if is_cur else ''}{room['id']}"):
+            img = asset_path(room.get("image_path") or "")
+            if img:
+                st.image(img, width="stretch")
+            raw_html(f"""
+                    <div class="loc-name">{icon} {esc(room['name'])}</div>
+                    <div class="loc-meta"><span class="{'done' if done else ''}">
+                        🔍 {found}/{len(r_clues)} delil{' · tamamlandı' if done else ''}</span></div>
+                """)
+            if is_cur:
+                st.button("📍 Buradasın", key=f"room_go_{room['id']}", width="stretch", disabled=True)
+            elif st.button("Git ➜", key=f"room_go_{room['id']}", width="stretch"):
+                st.session_state.room_id_selector = room["id"]
+                st.rerun()
 
 
-def render_case_sidebar(session_id, scenario_key: str) -> None:
-    """Dedektif çantası yan menüsü; oyunun her bölümünde gösterilir.
-
-    Ambiyans, Olay Yeri'nde en son seçilen odanın sesini çalar.
-    """
-    apply_detective_theme()
-    sc_row = get_scenario_by_slug(scenario_key)
-    rooms = [dict(r) for r in get_rooms_by_scenario(scenario_key)]
-    if not sc_row or not rooms:
-        return
-    selected = st.session_state.get("room_id_selector")
-    current_room = next((r for r in rooms if r["id"] == selected), rooms[0])
-    render_sidebar(dict(sc_row), rooms, current_room, _load_collected_ids(session_id))
+def _open_clue(clue_id: int) -> None:
+    """Büyüteç geri çağrısı: delil penceresini bir sonraki çizimde açtırır."""
+    st.session_state.open_clue_id = int(clue_id)
 
 
-def render_interactive_scene(bg_image_name: str, clues: list[dict], collected_ids: set[int]):
-    """Görsel sahnesini ve üzerindeki büyüteçleri çizer."""
-    assets_dir = os.path.join(os.path.dirname(__file__), "..", "assets")
-    target_path = os.path.join(assets_dir, bg_image_name or "")
-
-    bin_str = get_cached_base64_file(target_path)
-    bg_style = (
-        f"background-image: url('data:image/jpeg;base64,{bin_str}');"
-        if bin_str
-        else "background-color: #1a202c;"
-    )
-
-    # Tam sayfa yenilemesinden sonra girişin korunması için jeton bağlantıya eklenir
-    token = st.session_state.get("auth_token")
-    token_param = f"&t={token}" if token else ""
-
-    markers_html = ""
+def render_interactive_scene(room: dict, clues: list[dict], collected_ids: set[int]) -> None:
+    """Sahne görseli, üzerindeki büyüteçler, oda adı ve gözlem notu."""
+    bin_str = asset_b64(room.get("image_path") or "")
+    rules = []
+    if bin_str:
+        rules.append(f".st-key-scene {{ background-image: url('data:image/jpeg;base64,{bin_str}'); }}")
     for clue in clues:
-        is_col = int(clue["id"]) in collected_ids
-        status_class = "hotspot-collected" if is_col else "hotspot-pending"
-        icon = "✓" if is_col else "🔍"
-        tooltip = f"{clue['name']} (İncelendi)" if is_col else f"İncele: {clue['name']}"
+        prefix = "hs_f_" if int(clue["id"]) in collected_ids else "hs_p_"
+        top, left = int(clue["pos_top"]), int(clue["pos_left"])
+        rules.append(f".st-key-scene .st-key-{prefix}{int(clue['id'])} {{ top: {top}%; left: {left}%; }}")
+    st.markdown("<style>" + "\n".join(rules) + "</style>", unsafe_allow_html=True)
 
-        markers_html += f"""
-        <a class="hotspot-anchor {status_class}" 
-           href="?clue_id={clue['id']}{token_param}" 
-           target="_self"
-           style="top: {clue['pos_top']}%; left: {clue['pos_left']}%;" 
-           title="{tooltip}">
-            {icon}
-        </a>
-        """
+    remaining = sum(1 for c in clues if int(c["id"]) not in collected_ids)
+    status = "İNCELENECEK BİR ŞEY KALMADI" if not remaining else f"{remaining} ŞÜPHELİ NESNE VAR"
+    with st.container(key="scene"):
+        raw_html(f"""
+            <div class="scene-overlay fade-up">
+                <div class="scene-top">
+                    <div class="g-eyebrow">MEKÂN · {esc(status)}</div>
+                    <div class="g-title">{esc(room['name'])}</div>
+                </div>
+                <div class="scene-bottom">📍 {esc(room['description'])}</div>
+            </div>
+        """)
+        for clue in clues:
+            found = int(clue["id"]) in collected_ids
+            st.button(
+                "✓" if found else "🔍",
+                key=f"{'hs_f_' if found else 'hs_p_'}{int(clue['id'])}",
+                help=f"{clue['name']} (incelendi)" if found else "İncele",
+                on_click=_open_clue,
+                args=(int(clue["id"]),),
+            )
 
-    st.markdown(f"""
-        <div class="scene-container" style="{bg_style}">
-            {markers_html}
-        </div>
-    """, unsafe_allow_html=True)
+
+def render_inventory(rooms: list[dict], clues_by_room: dict, collected: set[int]) -> None:
+    """Dedektif çantası: toplanan deliller görselleriyle, kalanlar boş yuva olarak."""
+    all_clues = [c for r in rooms for c in clues_by_room.get(r["id"], [])]
+    if not all_clues:
+        return
+    found = sum(1 for c in all_clues if c["id"] in collected)
+    with st.container(key="inventory"):
+        st.markdown(f'<div class="inv-title">💼 DEDEKTİF ÇANTASI · {found}/{len(all_clues)}</div>',
+                    unsafe_allow_html=True)
+        cols = st.columns(len(all_clues))
+        for col, clue in zip(cols, all_clues):
+            with col:
+                img = asset_path(clue.get("image_path") or "")
+                if clue["id"] in collected and img:
+                    st.image(img, width="stretch")
+                    st.markdown(f'<div class="inv-name">{esc(clue["name"])}</div>', unsafe_allow_html=True)
+                elif clue["id"] in collected:
+                    st.markdown(f'<div class="inv-empty">📜</div><div class="inv-name">{esc(clue["name"])}</div>',
+                                unsafe_allow_html=True)
+                else:
+                    st.markdown('<div class="inv-empty">?</div><div class="inv-name">&nbsp;</div>',
+                                unsafe_allow_html=True)
 
 
 def render_room_view(session_id, scenario_id: str = "easy_karaca"):
-    apply_detective_theme()
+    apply_room_theme()
 
     sc_row = get_scenario_by_slug(scenario_id)
     if not sc_row:
         st.error(f"Senaryo bulunamadı: {scenario_id}")
         return
-    scenario = dict(sc_row)
 
     rooms = [dict(r) for r in get_rooms_by_scenario(scenario_id)]
     if not rooms:
@@ -484,62 +308,39 @@ def render_room_view(session_id, scenario_id: str = "easy_karaca"):
         return
 
     room_by_id = {r["id"]: r for r in rooms}
-    room_ids = [r["id"] for r in rooms]
 
-    raw_clue_id = st.query_params.get("clue_id")
+    # Büyüteç düğmesine basıldıysa (ya da eski ?clue_id= bağlantısıyla gelindiyse) delili ve odasını bul.
+    # Anahtar hemen silinir: pencere ✕ ile kapatılırsa sonraki çizimde yeniden açılmasın.
     target_clue = None
-    target_room_id = None
-
+    raw_clue_id = st.session_state.pop("open_clue_id", None) or st.query_params.get("clue_id")
     if raw_clue_id:
         try:
-            clue_id_int = int(raw_clue_id)
-            clue_row = get_clue(clue_id_int)
+            clue_row = get_clue(int(raw_clue_id))
             if clue_row and clue_row["room_id"] in room_by_id:
                 target_clue = dict(clue_row)
-                target_room_id = int(clue_row["room_id"])
+                st.session_state["room_id_selector"] = int(clue_row["room_id"])
         except (TypeError, ValueError):
             pass
 
-    if "room_id_selector" not in st.session_state or st.session_state["room_id_selector"] not in room_ids:
-        st.session_state["room_id_selector"] = room_ids[0]
+    if st.session_state.get("room_id_selector") not in room_by_id:
+        st.session_state["room_id_selector"] = rooms[0]["id"]
+    current_room = room_by_id[st.session_state["room_id_selector"]]
 
-    if target_room_id and st.session_state["room_id_selector"] != target_room_id:
-        st.session_state["room_id_selector"] = target_room_id
-
-    c_nav, c_info = st.columns([1.25, 2.25])
-    with c_nav:
-        selected_room_id = st.selectbox(
-            "İncelenecek Mekanı Seçin:",
-            room_ids,
-            key="room_id_selector",
-            format_func=lambda rid: f"{ROOM_ICONS.get(room_by_id[rid]['name'], '🚪')} {room_by_id[rid]['name']}",
-        )
-
-    current_room = room_by_id[selected_room_id]
-    with c_info:
-        st.markdown(f"""
-            <div style="background: rgba(18, 22, 30, 0.88); border-left: 4px solid #d4af37; padding: 10px 16px; border-radius: 6px; font-size: 13px;">
-                <strong>📍 Olay Yeri Gözlemi:</strong> {current_room['description']}
-            </div>
-        """, unsafe_allow_html=True)
-
+    clues_by_room = {r["id"]: [dict(c) for c in get_clues_in_room(r["id"])] for r in rooms}
     collected_ids = _load_collected_ids(session_id)
 
-    st.markdown(f"""
-        <div class="case-header">
-            <div class="case-header-title">🕵️ {scenario['title'].upper()} — {current_room['name'].upper()}</div>
-            <div style="font-size: 13px; color: #a0aec0;">Seviye: <strong>{scenario['level']}</strong> • Odadaki sarı büyüteçlere tıklayarak şüpheli nesneleri bizzat inceleyin.</div>
-        </div>
-    """, unsafe_allow_html=True)
+    _render_location_cards(rooms, current_room["id"], clues_by_room, collected_ids)
+    render_interactive_scene(current_room, clues_by_room[current_room["id"]], collected_ids)
+    render_inventory(rooms, clues_by_room, collected_ids)
 
-    clues = [dict(c) for c in get_clues_in_room(selected_room_id)]
-    render_interactive_scene(current_room.get("image_path") or "", clues, collected_ids)
-
-    if target_clue and target_room_id:
-        show_clue_investigation(target_clue, room_by_id[target_room_id]["name"], session_id)
+    if target_clue:
+        show_clue_investigation(target_clue, room_by_id[target_clue["room_id"]]["name"], session_id)
 
 
 if __name__ == "__main__":
+    from ui.theme import apply_base_theme
+
     st.set_page_config(page_title="Dedektif Vaka Sahası", page_icon="🕵️", layout="wide")
+    apply_base_theme()
     init_db(seed=False)
     render_room_view(session_id=None, scenario_id="easy_karaca")

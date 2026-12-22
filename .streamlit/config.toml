@@ -9,3 +9,8 @@ textColor = "#e2e8f0"
 
 [browser]
 gatherUsageStats = false
+
+[client]
+# Sağ üstteki "Deploy" ve geliştirici menüsünü gizle; oyun tam ekran görünsün
+toolbarMode = "viewer"
+showSidebarNavigation = false

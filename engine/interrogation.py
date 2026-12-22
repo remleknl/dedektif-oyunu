@@ -1,5 +1,6 @@
 import sqlite3
 from typing import Optional
+
 from db import db
 
 
@@ -12,17 +13,12 @@ def get_available_statements(session_id: int, suspect_id: int) -> list[sqlite3.R
     """
     Oyuncunun görebileceği ifadeleri döner:
     - trigger_type = 'initial'    → her zaman görünür
-    - trigger_type = 'after_clue' → oyuncu o ipucunu topladıysa görünür
+    - trigger_type = 'after_clue' → açtığı delil bu şüphelinin yalanına sunulup çelişki
+      yakalandığında görünür (yalnızca delili toplamak yetmez)
     'confronted' ifadeleri bu fonksiyondan dönmez; yalnızca çelişki
     yakalandığında engine/contradiction.py tetikler.
     """
-    statements = list(db.get_initial_statements(suspect_id))
-
-    collected_ids = db.get_collected_clue_ids(session_id)
-    for clue_id in collected_ids:
-        statements.extend(db.get_triggered_statements(suspect_id, clue_id))
-
-    return statements
+    return list(db.get_initial_statements(suspect_id)) + list(db.get_unlocked_statements(session_id, suspect_id))
 
 
 def interrogate(session_id: int, suspect_id: int, statement_id: int) -> None:
