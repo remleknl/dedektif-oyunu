@@ -9,12 +9,59 @@
 
 Tek kişilik, tarayıcıda oynanan cinayet çözme oyunu. Python + Streamlit + SQLite.
 
-## Özellikler ve Senaryolar
+Olay yerini büyüteçle tara, delilleri çantana topla, şüphelileri sorgula ve yalan söyleyenleri doğru
+delille köşeye sıkıştır. Emin olduğunda katili suçla, ama tek hakkın var.
 
-- **3 Farklı Zorluk Seviyesi:** `easy_karaca`, `medium_vaka` (*Son Perde / Kırmızı Kadife*) ve `hard_vaka` (*Apeiron'un Nefesi*).
-- **Oyun Döngüsü:** Odalarda delil toplama, şüphelileri sorgulama, ifadelerle delilleri karşılaştırarak çelişki yakalama, dedektif not defteri ve nihai suçlama.
-- **Kullanıcı Hesapları:** Kayıt/giriş, kaldığı oturumdan devam etme veya yeniden başlatma, giriş jetonu doğrulama ve SMTP destekli tek kullanımlık şifre sıfırlama.
-- **Noir Vaka Dosyası Arayüzü:** Sabitlenmiş koyu tema, SVG şüpheli kartları (mugshot) ve görev takip HUD'u.
+## Özellikler
+
+- **3 senaryo, 3 zorluk:** Kolay, Orta ve Zor seviyelerde birbirinden bağımsız vakalar (bkz. [Senaryolar](#senaryolar)).
+- **Oyun döngüsü:** Olay yerinde delil toplama, şüpheli sorgusu, ifadeyle delili yüzleştirerek çelişki yakalama,
+  dedektif not defteri ve nihai suçlama; oyun sonunda yıldız ve rütbe.
+- **Kullanıcı hesapları:** Kayıt/giriş, kaldığın vakadan devam etme veya yeniden başlatma, e-postayla 6 haneli
+  kodla şifre sıfırlama.
+- **Noir vaka dosyası arayüzü:** Koyu tema, büyüteçli olay yeri sahneleri, SVG şüpheli kartları, görev takip HUD'u,
+  ambiyans sesleri.
+- **Kendini güncelleyen veritabanı:** Senaryo verisi (`db/seed.sql`) değişince yerel veritabanı açılışta yenilenir;
+  kullanıcı hesapları korunur.
+
+## Senaryolar
+
+| Seviye | Vaka | Konu | Oda / Şüpheli / Delil / Yalan | Yönlendirme |
+| --- | --- | --- | --- | --- |
+| 🟢 Kolay | **Karaca Malikânesi'ndeki Son Tablo** | Fırtına gecesi Selim Karaca çalışma odasında zehirlenmiş halde bulunur; kasadaki değerli broş kayıptır. | 3 / 3 / 6 / 3 | Tam: sıradaki adım ve hangi bölüme gidileceği gösterilir |
+| 🟡 Orta | **Son Perde: Kırmızı Kadife** | Tarihi Pera Sahnesi'nde yönetmen Tarık Aksoy, sahnedeki mikrofona dokunduğu anda elektrik akımına kapılarak ölür. | 4 / 4 / 8 / 5 | Aşama: yalnızca hangi aşamada olduğun söylenir |
+| 🔴 Zor | **Apeiron'un Nefesi** | 1889 Londra'sı: antikacı Sir Alistair Croft, içeriden kilitli bodrum odasında yara izi olmadan boğulmuş bulunur. | 4 / 4 / 10 / 5 | Yok: tamamen kendi başınasın |
+
+## Nasıl Oynanır
+
+1. **Giriş yap ve vakayı seç.** Profil oluştur, açılış ekranındaki vitrinden bir senaryo seç ve *Oyunu Başlat*'a bas.
+   Vaka brifingini okuyup soruşturmaya başla. Daha önce başladığın bir vakaya *Kaldığın Yerden Devam Et* ile dönebilirsin.
+2. **🔎 Olay Yeri:** Üstteki kartlardan mekânlar arasında gez. Sahnedeki **sarı büyüteçlere** tıkla, delili incele ve
+   *Çantaya Koy*. Toplanan deliller yeşil ✓ olur ve aşağıdaki dedektif çantasında görünür.
+3. **🗣️ Sorgu Odası:** Bir şüpheli seç ve ifadelerini oku. Yalan olduğunu düşündüğün ifadenin altından çantandaki bir
+   delili seçip **⚡ Delili Sun**'a bas.
+   - Delil ifadeyle çelişiyorsa yalan yakalanır, ifadeye **YALAN!** damgası vurulur.
+   - Şüpheli köşeye sıkışınca **yeni bir ifade** verebilir. Bu ifadeler delil toplanınca değil, ilgili yalan
+     çürütülünce açılır.
+   - Delil çelişmiyorsa şüpheli alay eder; bu deneme oyun sonunda "boşa giden delil" olarak sayılır.
+4. **📓 Not Defteri:** Topladığın delilleri (tür, mekân ve anahtar ipucu rozetleriyle) ve yakaladığın çelişkileri gözden geçir.
+5. **⚖️ Suçlama:** Katil olduğunu düşündüğün şüpheliyi seç. **Tek hakkın var:** yanlış kişiyi suçlarsan vaka kaybedilir.
+6. **Oyun sonu:** Vaka raporu, toplanan delil ve yakalanan yalan sayıları, yıldızlar ve rütben gösterilir.
+
+**Puanlama**
+
+| Koşul | Yıldız |
+| --- | --- |
+| Doğru kişiyi suçlamak | ⭐ |
+| Tüm yalanları yakalamak | +⭐ |
+| Tüm delilleri toplamak | +⭐ |
+| Yanlış kişiyi suçlamak | 0 |
+
+Rütbeler: 3 yıldız **BAŞKOMİSER**, 2 yıldız **KOMİSER**, 1 yıldız **DEDEKTİF**, 0 yıldız **ÇAYLAK**.
+
+Üstteki HUD toplanan delil ve yakalanan çelişki sayısını, görev satırı da sıradaki adımı gösterir. Kolay ve Orta
+seviyede parlayan **SIRADAKİ** rozeti ve *Oraya git* düğmesi hangi bölüme gitmen gerektiğini işaret eder; Zor
+seviyede yönlendirme yoktur. *📖 Brifing* düğmesiyle vaka dosyasını istediğin zaman yeniden açabilirsin.
 
 ## Proje Yapısı
 
@@ -62,9 +109,21 @@ oluşturulur ve üç senaryo (Kolay / Orta / Zor) yüklenir; ayrıca bir kurulum
 Şifre sıfırlama e-postası için `.env` ayarı gerekir; ayar yoksa oyunun geri kalanı normal çalışır
 (bkz. [Ortam Değişkenleri](#ortam-değişkenleri-smtp--şifre-sıfırlama)).
 
+## Sorun Giderme
+
+| Belirti | Çözüm |
+| --- | --- |
+| `pip install` sırasında `No matching distribution found for streamlit>=1.54.0` | Python sürümün 3.11'den eski. Python 3.11+ kurup sanal ortamı (`.venv`) onunla yeniden oluştur. |
+| `streamlit: command not found` | Sanal ortam etkin değil: `source .venv/bin/activate` (Windows: `.venv\Scripts\Activate.ps1`). |
+| Tarayıcı kendiliğinden açılmıyor | Terminalde `Local URL` satırı görünüyorsa `http://localhost:8501` adresini elle aç. Streamlit ilk çalıştırmada e-posta soruyorsa Enter'a bas ya da `streamlit run app.py --server.headless true` kullan. |
+| `Port 8501 is already in use` | Başka bir oyun penceresi açık; onu kapat ya da `streamlit run app.py --server.port 8502` ile başlat. |
+| Şifre sıfırlamada "e-posta gönderilemedi" | `.env` yok ya da hatalı. `SMTP_HOST` değeri `smtp.gmail.com` olmalı, `SMTP_PASS` uygulama şifresi olmalı; `.env`'yi değiştirdikten sonra oyunu yeniden başlat. E-postasız deneme için `ALLOW_DEBUG_RESET_CODE=1`. |
+| Senaryolar "Hazırlanıyor" görünüyor | Güncel kodu çekip oyunu yeniden başlat; veritabanı senaryoları kendiliğinden yeniler. Sorun sürerse oyun kapalıyken `data/game.db` dosyasını sil (hesaplar da silinir). |
+
 ## Testler
 
 ```bash
+source .venv/bin/activate           # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 python -m pytest
 ```
@@ -89,9 +148,9 @@ Son ölçüm sonuçları ve SonarQube Cloud kurulum adımları: [docs/kod-kalite
 
 | Kontrol | Sonuç |
 | --- | --- |
-| **pytest** | **71 passed** (Python 3.11 & 3.12 CI yeşil) |
+| **pytest** | **86 passed** (Python 3.11 & 3.12 CI yeşil) |
 | **SonarCloud** | **Quality Gate Passed** — Maintainability, Security, Reliability: **A** |
-| **Bandit** | 3.066 satır tarandı — **0 bulgu** (High/Medium/Low: 0, `#nosec`: 0) |
+| **Bandit** | 3.215 satır tarandı — **0 bulgu** (High/Medium/Low: 0, `#nosec`: 0) |
 | **pip-audit** | **No known vulnerabilities found** (`streamlit>=1.54.0`, `pillow>=13.0.0`) |
 
 ### Uygulanan OWASP Sertleştirmeleri
@@ -114,7 +173,7 @@ Son ölçüm sonuçları ve SonarQube Cloud kurulum adımları: [docs/kod-kalite
 ### Başlangıç
 
 ```bash
-git clone [https://github.com/remleknl/dedektif-oyunu](https://github.com/remleknl/dedektif-oyunu)
+git clone https://github.com/remleknl/dedektif-oyunu.git
 git checkout dev
 git checkout -b feature/<benim-isim>
 # çalış, commit'le
@@ -177,7 +236,7 @@ Tüm yapay zeka destekli başlıca geliştirme adımlarının özeti için [docs
 
 ## Geliştirme Sürecinde Karşılaşılan Zorluklar ve Çözümler
 
-- **GitHub Actions CI ortamından kaynaklı test başarısızlıkları:** Kod yerel ortamda sorunsuz çalışmasına ve tüm testlerden geçmesine rağmen, bulut tarafında Python 3.9 ortamı/imajı kaynaklı nedenlerle GitHub Actions test adımları bir süre başarısız oldu. Yerel `pytest` doğrulamalarıyla kodun doğruluğu teyit edildi, `.github/workflows/tests.yml` yapılandırması takip edilip düzenlendi; güncel durumda hem **Python 3.9** hem de **Python 3.12** CI testleri hatasız geçmektedir.
+- **GitHub Actions CI ortamından kaynaklı test başarısızlıkları:** Kod yerel ortamda sorunsuz çalışmasına ve tüm testlerden geçmesine rağmen, bulut tarafında Python 3.9 ortamı/imajı kaynaklı nedenlerle GitHub Actions test adımları bir süre başarısız oldu. Yerel `pytest` doğrulamalarıyla kodun doğruluğu teyit edildi, `.github/workflows/tests.yml` yapılandırması takip edilip düzenlendi; güvenlik yamalı Streamlit/Pillow sürümleri Python 3.9'u desteklemediği için CI daha sonra **Python 3.11** ve **3.12**'ye taşındı; testler bu iki sürümde hatasız geçmektedir.
 - **SonarCloud Quality Gate (`Coverage on New Code`) barajı:** OWASP sertleştirme PR'ında (`security/owasp-hardening`) yeni eklenen güvenlik satırlarının tamamı henüz test edilmediği için yeni kod kapsamı **%67.9**'da kalarak %80 eşiğini geçemedi. Eksik dallar (`_safe_log_id`, `_DUMMY_HASH`, eski hash'in 600.000 tura yükseltilmesi, varsayılan olarak gizlenen sıfırlama kodu, path traversal engeli, brute-force kilidi, token süresi ve SMTP hata akışı) için ek birim testleri yazıldı; `ui/theme.py` **%100**, genel yeni kod kapsamı ise **%91.1+** seviyesine çıkılarak Quality Gate yeşile döndürüldü.
 - **SonarCloud kod tekrarı uyarısı:** Statik SQL verileri içeren `db/seed.sql` dosyasının kod tekrarı (duplication) metriğini yapay olarak yükseltmesi, analiz kapsamı dışında bırakılarak çözüldü ve proje notu **A** seviyesinde sabitlendi.
 - **Bağımlılık taramasında (`pip-audit`) 80 bilinen zafiyet ve sürüm senkronizasyonu:** İlk taramada `streamlit 1.50.0` ve `pillow 11.3.0` paketlerinde toplam 80 açık tespit edildi. Paketler yerelde yükseltildikten sonra `pip-audit -r requirements.txt` hâlâ dosya içindeki eski sabit sürümleri okuduğu için uyarı vermeye devam etti; `requirements.txt` dosyası `streamlit>=1.54.0` ve `pillow>=13.0.0` olarak güncellendi, 71 testin tamamı doğrulandı ve tarama **`No known vulnerabilities found`** sonucuna ulaştı.
@@ -185,7 +244,24 @@ Tüm yapay zeka destekli başlıca geliştirme adımlarının özeti için [docs
 - **Klasörler arası modül erişimi ve `import` yolları:** `ui/` ve `tests/` altındaki dosyaların üst dizindeki `engine/` ve `db/` modüllerine erişiminde yaşanan modül yolu sorunları düzenlendi.
 - **Arayüz ve tema okunabilirliği / taşmalar:** Açık tarayıcı temasında yazıların okunmaması koyu temanın sabitlenmesiyle, HUD görev satırı taşmaları ve vaka kartı yükseklik dengesizlikleri ise düzen güncellemeleriyle giderildi.
 - **Senaryo verilerinin veritabanı şemasına uyarlanması:** Farklı zorluk seviyelerindeki senaryolar (oda, kanıt ve çelişki matrisleri) ortak veritabanı yapısına uyarlandı ve senaryo filtre testleri güncellendi.
+- **Eski yerel veritabanında kalan senaryolar:** Senaryolar yalnızca veritabanı boşken yüklendiği için orta ve zor vakalar eklendikten sonra daha önce oyunu açmış herkeste "Hazırlanıyor" görünmeye devam etti. `seed.sql`'in özeti veritabanında tutularak dosya değişince senaryoların açılışta kendiliğinden yenilenmesi sağlandı; kullanıcı hesapları korunuyor.
+- **Şifre sıfırlama e-postası:** Uygulama `.env` dosyasını okumuyordu ve e-posta iki kez soruluyordu. `.env` yükleyicisi eklendi, ekran iki adıma bölündü. Gerçek Gmail denemesinde yeni açılan hesabın Google tarafından geçici olarak engellenmesi ve `SMTP_HOST` satırına yanlışlıkla e-posta adresi yazılması gibi kurulum hataları README'deki sorun giderme tablosuna eklendi.
+- **Oynanabilirlik hataları:** Orta senaryoda bir yalanın çürüten delili yoktu, bir başkasının iki delili vardı ve tam puan imkânsızdı; veri düzeltildi ve her yalanın tam bir çürüten delili olduğunu denetleyen test eklendi. Olay yerindeki büyüteçlerin sayfayı yenileyip kaydırma konumunu bozması, büyüteçler Streamlit düğmelerine çevrilerek giderildi.
 - **İzole test ortamı:** Not defteri ekranı ve diğer oyun modüllerinin ana veritabanına (`data/game.db`) dokunmadan test edilebilmesi için geçici veritabanı (`fresh_db`) kullanan `pytest` testleri kurgulandı.
+
+## Ekip ve Katkılar
+
+Katkılar GitHub'da birleştirilen PR'lara göre özetlenmiştir.
+
+| GitHub | Başlıca katkılar |
+| --- | --- |
+| [@remleknl](https://github.com/remleknl) | Veritabanı şeması ve oyun motoru (oturum, delil, sorgu, çelişki), motor ve uçtan uca testler, oyun içi rehber ve brifing, arayüzün noir temayla yeniden tasarımı, CI ve SonarQube Cloud, kurulum ve oynanış düzeltmeleri (#1–#5, #20, #23, #24, #26, #53, #60–#66) |
+| [@meyurahu](https://github.com/meyurahu) | Oda görünümü, ambiyans sesleri ve delil çantası, senaryo merkezi, kullanıcı profilleri, Orta ve Zor senaryolar, şifre politikası ve SMTP, OWASP sertleştirmeleri, bağımlılık güncellemeleri, dokümantasyon (#6, #16, #17, #27, #29–#33, #35, #46, #54–#59) |
+| [@yaseminnyilmaz](https://github.com/yaseminnyilmaz) | Şüpheli ve sorgulama arayüzü, SQL sorgularının `db` katmanına taşınması, XSS kaçışı (#19, #50, #51) |
+| [@aysanoztemel](https://github.com/aysanoztemel) | Not defteri ekranı ve testleri, yapay zekâ kullanım günlüğü (#15, #21, #49) |
+| [@cannozel](https://github.com/cannozel) | Suçlama ekranı, hata yönetimi ve oyun mantığı doğrulamaları (#13, #52) |
+| [@suheda-0307](https://github.com/suheda-0307) | Oyun sonu ekranı ve senaryo özeti, bağımlılık sürüm sabitleme (#14, #47) |
+| [@Aysenurasln](https://github.com/Aysenurasln) | Başlangıç ekranı, mimari belge (#18, #48) |
 
 ## Mimari Tasarım
 
