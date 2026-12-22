@@ -197,7 +197,7 @@ INSERT INTO contradictions (statement_id, clue_id, explanation) VALUES
 (7, 12, 'Kulis aynasındaki tehdit notu, Selin''in Tarık Aksoy ile hiçbir gerginlik yaşamadığı yönündeki ilk ifadesini çürütüyor.'),
 (9, 8, 'Yırtık senaryo taslağındaki ''D. Y. - 2022 Özgün Taslak'' ibaresi, oyunun Tarık''a ait olduğu iddiasını yalanlıyor.'),
 (11, 13, 'Çöp kovasındaki kablo soyucunun sapında Defne''nin kullandığı kırmızı düzeltme kalemi mürekkebi bulundu; depoya gitmediği ifadesi çürüdü.'),
-(11, 9, 'Sabote edilmiş sigorta panosunun kapağında da Defne''nin kırmızı düzeltme kalemiyle aynı mürekkep lekesi var.');
+(12, 9, 'Sigorta panosunun kapağındaki taze kırmızı mürekkep, kablo soyucudakiyle birebir aynı: röleyi devre dışı bırakan ve kabloyu soyan aynı kişi. Kumanda odasına 21.38''de Defne''ye ödünç verilen Yedek Yönetim Kartı ile girilmiş; kablo soyucuyu hiç görmediği sözü çöktü.');
 
 
 -- ══════════════════════════════════════════════════════════════════════════════
