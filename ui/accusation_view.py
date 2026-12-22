@@ -33,12 +33,38 @@ _CSS = """
         linear-gradient(180deg, #1b2029 0%, #0f1218 100%);
     box-shadow: inset 0 0 60px rgba(0,0,0,0.7), 0 20px 50px rgba(0,0,0,0.6);
 }
-div[class*="st-key-suspect_card_"] { position: relative; text-align: center; padding: 8px; border-radius: 10px;
-    transition: transform .15s ease; }
+div[class*="st-key-suspect_card_"] {
+    position: relative;
+    text-align: center;
+    padding: 8px;
+    border-radius: 10px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform .15s ease;
+}
 div[class*="st-key-suspect_card_"]:hover { transform: translateY(-3px); }
 div[class*="st-key-suspect_card_sel_"] { background: rgba(197,48,48,0.12); box-shadow: 0 0 0 2px #e53e3e; }
-.lineup-nm { font-family: 'Cinzel', serif; font-weight: 900; color: #f6e05e; font-size: 19px; margin-top: 8px; }
-.lineup-alibi { font-size: 13px; color: #cbd5e0; line-height: 1.5; min-height: 58px; margin-top: 4px; }
+.lineup-nm {
+    font-family: 'Cinzel', serif;
+    font-weight: 900;
+    color: #f6e05e;
+    font-size: 19px;
+    margin-top: 8px;
+    min-height: 2.6em;
+    line-height: 1.3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.lineup-alibi {
+    font-size: 13px;
+    color: #cbd5e0;
+    line-height: 1.5;
+    min-height: 105px;
+    margin-top: 6px;
+}
 .lineup-alibi b { color: #d4af37; font-family: 'Special Elite', monospace; font-weight: 400; letter-spacing: 1.5px; }
 .lineup-stamp { position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg);
                 color: #f56565; font-size: 17px !important; padding: 4px 10px !important;

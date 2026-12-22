@@ -224,10 +224,10 @@ INSERT INTO clues (id, room_id, ref_code, name, description, image_path, pos_top
 -- Gizli Çalışma Odası (room_id = 8)
 (15, 8, 'CROFT-BULGU #01', 'Basınç Kalibrasyonlu Cam Fanus',
  'Apeiron''un Gözü''nün sergilendiği cam fanusun mermer tabanında sonradan oyulmuş ince bir yay yuvası ve ''412 gr'' kalibrasyon işareti var. Ağırlık kalktığı an alttaki haznenin mührünü kıran pirinç bir iğne mekanizması gizlenmiş.',
- 'clue_fanus.jpeg', 70, 48, 'physical', 1),
+ 'clue_fanus.jpeg', 56, 70, 'physical', 1),
 (16, 8, 'CROFT-BULGU #02', 'Paslı Ouroboros Rozeti',
  'Boş fanusun hemen yanına bırakılmış, kuyruğunu yiyen yılan ve iç içe geçmiş göz sembollü eski demir rozet. Tozlu masanın aksine rozetin alt yüzü yeni silinmiş gibi tertemiz.',
- 'clue_rozet.jpeg', 56, 70, 'physical', 0),
+ 'clue_rozet.jpeg', 70, 48, 'physical', 0),
 (17, 8, 'CROFT-BULGU #03', 'İsimsiz Tarikat Uyarı Notu',
  'Maktulün ceket cebinden çıkan buruşuk kâğıt: ''Apeiron Kardeşliği çalınanı geri almaya gece yarısı geliyor; esere dokunanın nefesi kesilecektir.'' Yazı makine değil, sol el taklidiyle titrek yazılmış.',
  'clue_tarikat_notu.jpeg', 80, 34, 'document', 0),
