@@ -1,7 +1,7 @@
 """Olay Yeri: mekân seçimi, büyüteçli sahne, delil incelemesi ve dedektif çantası (envanter).
 
-Büyüteçler ?clue_id=... bağlantısıyla tam sayfa yenilemesi yapar; app.py bu parametreyi görüp
-oyuncuyu oyuna geri döndürür, burada da delil penceresi açılır.
+Büyüteçler sahnenin üzerine CSS ile yerleştirilmiş Streamlit düğmeleridir: tıklayınca sayfa
+yenilenmez, kaydırma konumu korunur. Eski ?clue_id=... bağlantıları da hâlâ delil penceresini açar.
 """
 import os
 import sys
@@ -44,12 +44,19 @@ div[class*="st-key-loc_cur_"] img { filter: none; }
 .loc-meta .done { color: #68d391; }
 
 /* ── Sahne ── */
-.scene {
-    position: relative; width: 100%; aspect-ratio: 16 / 9; margin-top: 14px;
-    background-size: cover; background-position: center; border-radius: 14px; overflow: hidden;
+/* Sahne, anahtarlı bir Streamlit konteyneri (.st-key-scene); görseli ayrıca basılan <style> verir. */
+.st-key-scene {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; margin-top: 14px; gap: 0;
+    background-color: #1a202c; background-size: cover; background-position: center;
+    border-radius: 14px; overflow: hidden;
     border: 1px solid rgba(212,175,55,0.45); box-shadow: 0 30px 70px rgba(0,0,0,0.85);
 }
-.scene::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+/* Başlık / açıklama katmanı tüm sahneyi kaplar, tıklamaları büyüteçlere bırakır. */
+.st-key-scene [data-testid="stElementContainer"]:has(.scene-overlay) {
+    position: absolute; inset: 0; margin: 0; pointer-events: none; z-index: 1;
+}
+.scene-overlay { position: absolute; inset: 0; }
+.scene-overlay::before { content: ""; position: absolute; inset: 0;
     background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,0.65) 100%); }
 .scene-top { position: absolute; left: 0; right: 0; top: 0; padding: 18px 24px 40px 24px;
     background: linear-gradient(180deg, rgba(10,12,16,0.9) 0%, rgba(10,12,16,0) 100%); }
@@ -57,26 +64,27 @@ div[class*="st-key-loc_cur_"] img { filter: none; }
 .scene-bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 24px 16px 24px;
     font-family: 'Special Elite', monospace; color: #e2e8f0; font-size: 15px;
     background: linear-gradient(0deg, rgba(10,12,16,0.92) 0%, rgba(10,12,16,0) 100%); }
-.hotspot {
-    position: absolute; transform: translate(-50%, -50%); width: 54px; height: 54px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center; font-size: 24px; text-decoration: none !important;
-    z-index: 3; transition: transform .15s ease;
+/* Büyüteç düğmeleri: konumlarını render_interactive_scene'in bastığı <style> verir. */
+.st-key-scene div[class*="st-key-hs_"] {
+    position: absolute; transform: translate(-50%, -50%); width: 54px !important; z-index: 3;
 }
-.hotspot:hover { transform: translate(-50%, -50%) scale(1.18); }
+div[class*="st-key-hs_"] button {
+    width: 54px; height: 54px; min-height: 54px; padding: 0; border-radius: 50%;
+    font-size: 24px; line-height: 1; transition: transform .15s ease;
+}
+div[class*="st-key-hs_"] button:hover { transform: scale(1.18); }
+div[class*="st-key-hs_"] button p { font-size: inherit; }
 @keyframes hs-pulse {
     0%   { box-shadow: 0 0 0 0 rgba(246,224,94,0.75), inset 0 0 14px rgba(246,224,94,0.5); }
     70%  { box-shadow: 0 0 0 18px rgba(246,224,94,0), inset 0 0 14px rgba(246,224,94,0.5); }
     100% { box-shadow: 0 0 0 0 rgba(246,224,94,0), inset 0 0 14px rgba(246,224,94,0.5); }
 }
-.hotspot.pending { background: rgba(20,16,8,0.55); border: 2px solid #f6e05e; animation: hs-pulse 1.8s infinite; }
-.hotspot.found { background: rgba(20,40,28,0.75); border: 2px solid #68d391; font-size: 20px; color: #9ae6b4; opacity: .8; }
-.hotspot .tip {
-    position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%); white-space: nowrap;
-    background: rgba(10,12,16,0.92); color: #f6e05e; border: 1px solid rgba(212,175,55,0.5);
-    font-size: 12px; padding: 3px 10px; border-radius: 6px; opacity: 0; transition: opacity .15s ease; pointer-events: none;
-    font-family: 'Inter', sans-serif;
+div[class*="st-key-hs_p_"] button {
+    background: rgba(20,16,8,0.55); border: 2px solid #f6e05e; animation: hs-pulse 1.8s infinite;
 }
-.hotspot:hover .tip { opacity: 1; }
+div[class*="st-key-hs_f_"] button {
+    background: rgba(20,40,28,0.75); border: 2px solid #68d391; color: #9ae6b4; font-size: 20px; opacity: .8;
+}
 
 /* ── Dedektif çantası (envanter) ── */
 .st-key-inventory {
@@ -222,37 +230,44 @@ def _render_location_cards(rooms: list[dict], current_id: int, clues_by_room: di
                 st.rerun()
 
 
+def _open_clue(clue_id: int) -> None:
+    """Büyüteç geri çağrısı: delil penceresini bir sonraki çizimde açtırır."""
+    st.session_state.open_clue_id = int(clue_id)
+
+
 def render_interactive_scene(room: dict, clues: list[dict], collected_ids: set[int]) -> None:
     """Sahne görseli, üzerindeki büyüteçler, oda adı ve gözlem notu."""
     bin_str = asset_b64(room.get("image_path") or "")
-    bg_style = f"background-image: url('data:image/jpeg;base64,{bin_str}');" if bin_str else "background:#1a202c;"
-
-    # Tam sayfa yenilemesinden sonra girişin korunması için jeton bağlantıya eklenir
-    token = st.session_state.get("auth_token")
-    token_param = f"&t={token}" if token else ""
-
-    markers = ""
+    rules = []
+    if bin_str:
+        rules.append(f".st-key-scene {{ background-image: url('data:image/jpeg;base64,{bin_str}'); }}")
     for clue in clues:
-        found = int(clue["id"]) in collected_ids
-        tip = f"{clue['name']} (incelendi)" if found else "İncele"
-        markers += f"""
-            <a class="hotspot {'found' if found else 'pending'}" href="?clue_id={clue['id']}{token_param}"
-               target="_self" style="top:{clue['pos_top']}%; left:{clue['pos_left']}%;" title="{esc(tip)}">
-               {'✓' if found else '🔍'}<span class="tip">{esc(tip)}</span>
-            </a>"""
+        prefix = "hs_f_" if int(clue["id"]) in collected_ids else "hs_p_"
+        top, left = int(clue["pos_top"]), int(clue["pos_left"])
+        rules.append(f".st-key-scene .st-key-{prefix}{int(clue['id'])} {{ top: {top}%; left: {left}%; }}")
+    st.markdown("<style>" + "\n".join(rules) + "</style>", unsafe_allow_html=True)
 
     remaining = sum(1 for c in clues if int(c["id"]) not in collected_ids)
     status = "İNCELENECEK BİR ŞEY KALMADI" if not remaining else f"{remaining} ŞÜPHELİ NESNE VAR"
-    raw_html(f"""
-        <div class="scene fade-up" style="{bg_style}">
-            <div class="scene-top">
-                <div class="g-eyebrow">MEKÂN · {esc(status)}</div>
-                <div class="g-title">{esc(room['name'])}</div>
+    with st.container(key="scene"):
+        raw_html(f"""
+            <div class="scene-overlay fade-up">
+                <div class="scene-top">
+                    <div class="g-eyebrow">MEKÂN · {esc(status)}</div>
+                    <div class="g-title">{esc(room['name'])}</div>
+                </div>
+                <div class="scene-bottom">📍 {esc(room['description'])}</div>
             </div>
-            {markers}
-            <div class="scene-bottom">📍 {esc(room['description'])}</div>
-        </div>
-    """)
+        """)
+        for clue in clues:
+            found = int(clue["id"]) in collected_ids
+            st.button(
+                "✓" if found else "🔍",
+                key=f"{'hs_f_' if found else 'hs_p_'}{int(clue['id'])}",
+                help=f"{clue['name']} (incelendi)" if found else "İncele",
+                on_click=_open_clue,
+                args=(int(clue["id"]),),
+            )
 
 
 def render_inventory(rooms: list[dict], clues_by_room: dict, collected: set[int]) -> None:
@@ -294,9 +309,10 @@ def render_room_view(session_id, scenario_id: str = "easy_karaca"):
 
     room_by_id = {r["id"]: r for r in rooms}
 
-    # Büyüteçten gelindiyse ilgili delili ve odasını bul
+    # Büyüteç düğmesine basıldıysa (ya da eski ?clue_id= bağlantısıyla gelindiyse) delili ve odasını bul.
+    # Anahtar hemen silinir: pencere ✕ ile kapatılırsa sonraki çizimde yeniden açılmasın.
     target_clue = None
-    raw_clue_id = st.query_params.get("clue_id")
+    raw_clue_id = st.session_state.pop("open_clue_id", None) or st.query_params.get("clue_id")
     if raw_clue_id:
         try:
             clue_row = get_clue(int(raw_clue_id))
