@@ -11,6 +11,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 import streamlit as st
 
 from engine import clue_engine, contradiction
+from ui.theme import raw_html
 
 
 def _to_dict(row) -> dict:
@@ -247,7 +248,9 @@ class NotebookUI:
 
         card_class = "nb-clue-card nb-clue-card-key" if is_key else "nb-clue-card"
 
-        st.markdown(f"""
+        # raw_html: anahtar ipucu / oda rozeti yoksa kalan boş satır, Markdown'ın kartın
+        # geri kalanını kod bloğu olarak göstermesine yol açıyordu.
+        raw_html(f"""
             <div class="{card_class}" style="border-left: 4px solid {visuals['border_color']};">
                 <div class="nb-badge-row">
                     {type_badge}
@@ -257,7 +260,7 @@ class NotebookUI:
                 <div class="nb-clue-title">{visuals['icon']} {name}</div>
                 <div class="nb-clue-desc">{desc}</div>
             </div>
-        """, unsafe_allow_html=True)
+        """)
 
         details = str(clue.get("details", "") or "").strip()
         suspect_hint = str(clue.get("suspect_hint", "") or "").strip()
