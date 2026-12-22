@@ -198,11 +198,16 @@ def login_user(conn: sqlite3.Connection, identifier: str, password: str) -> tupl
     )
 
 
+# Kod gönderildiğinde (ya da e-posta kayıtlı değilse) dönen ortak mesaj; kayıtlı
+# e-postaların dışarıdan anlaşılmaması için iki durumda da aynıdır.
+RESET_CODE_SENT_MSG = "Eğer bu e-posta adresi sistemde kayıtlıysa sıfırlama kodu gönderilmiştir."
+
+
 def create_reset_code(
     conn: sqlite3.Connection, email: str, ttl_minutes: int = 10
 ) -> tuple[str | None, str]:
     clean_email = email.strip().lower()
-    generic_msg = "Eğer bu e-posta adresi sistemde kayıtlıysa sıfırlama kodu gönderilmiştir."
+    generic_msg = RESET_CODE_SENT_MSG
 
     user = conn.execute(
         "SELECT id FROM users WHERE lower(email) = ?",
