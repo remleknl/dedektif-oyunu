@@ -167,13 +167,51 @@ def get_initial_statements(suspect_id: int) -> list[sqlite3.Row]:
         ).fetchall()
 
 
-def get_triggered_statements(suspect_id: int, clue_id: int) -> list[sqlite3.Row]:
+# Delille açılan ifade, açtığı delil aynı şüphelinin bir yalanına sunulup çelişki
+# yakalanınca görünür. O delil bu şüphelinin hiçbir yalanını çürütmüyorsa (veri böyle
+# kurulmamışsa) ifade kilitli kalmasın diye delilin toplanması yeterli sayılır.
+_UNLOCKED_STATEMENTS_SQL = """
+SELECT s.* FROM statements s
+JOIN suspects su ON su.id = s.suspect_id
+WHERE s.trigger_type = 'after_clue' AND {where} AND (
+    EXISTS (
+        SELECT 1 FROM session_contradictions sc
+        JOIN contradictions c ON c.id = sc.contradiction_id
+        JOIN statements lie ON lie.id = c.statement_id
+        WHERE sc.session_id = :sid AND c.clue_id = s.trigger_clue AND lie.suspect_id = s.suspect_id
+    )
+    OR (
+        NOT EXISTS (
+            SELECT 1 FROM contradictions c
+            JOIN statements lie ON lie.id = c.statement_id
+            WHERE c.clue_id = s.trigger_clue AND lie.suspect_id = s.suspect_id
+        )
+        AND EXISTS (
+            SELECT 1 FROM session_clues cl WHERE cl.session_id = :sid AND cl.clue_id = s.trigger_clue
+        )
+    )
+)
+ORDER BY s.id
+"""
+
+
+def get_unlocked_statements(session_id: int, suspect_id: int) -> list[sqlite3.Row]:
+    """Oturumda açılmış 'after_clue' ifadeleri (bir şüpheli için)."""
     with get_connection() as conn:
         return conn.execute(
-            """SELECT * FROM statements
-               WHERE suspect_id = ? AND trigger_type = 'after_clue' AND trigger_clue = ?""",
-            (suspect_id, clue_id),
+            _UNLOCKED_STATEMENTS_SQL.format(where="s.suspect_id = :suspect"),
+            {"sid": session_id, "suspect": suspect_id},
         ).fetchall()
+
+
+def get_unlocked_statement_ids(session_id: int, scenario_key: str) -> set[int]:
+    """Oturumda açılmış 'after_clue' ifadelerinin id'leri (bir senaryo için)."""
+    with get_connection() as conn:
+        rows = conn.execute(
+            _UNLOCKED_STATEMENTS_SQL.format(where="su.scenario_key = :scenario"),
+            {"sid": session_id, "scenario": scenario_key},
+        ).fetchall()
+        return {r["id"] for r in rows}
 
 
 def get_confronted_statements(suspect_id: int) -> list[sqlite3.Row]:
@@ -308,7 +346,7 @@ def get_scenario_contradictions(scenario_key: str) -> list[sqlite3.Row]:
     """Senaryodaki tÃ¼m Ã§eliÅŸkileri ve tetikleyici ifade bilgilerini dÃ¶ndÃ¼rÃ¼r."""
     with get_connection() as conn:
         return conn.execute(
-            """SELECT ct.id, ct.clue_id, s.trigger_type, s.trigger_clue
+            """SELECT ct.id, ct.clue_id, ct.statement_id, s.trigger_type, s.trigger_clue
                FROM contradictions ct
                JOIN statements s ON s.id = ct.statement_id
                JOIN suspects su ON su.id = s.suspect_id
