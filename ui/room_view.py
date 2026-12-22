@@ -32,14 +32,27 @@ _CSS = """
 /* ── Mekân kartları ── */
 div[class*="st-key-loc_"] {
     background: linear-gradient(180deg, #171c27 0%, #10141c 100%);
-    border: 1px solid rgba(212,175,55,0.22); border-radius: 12px; padding: 8px 8px 10px 8px;
+    border: 1px solid rgba(212,175,55,0.22);
+    border-radius: 12px;
+    padding: 8px 8px 10px 8px;
+    height: 100%;
     transition: border-color .15s ease, transform .15s ease;
 }
 div[class*="st-key-loc_"]:hover { border-color: rgba(212,175,55,0.6); transform: translateY(-2px); }
 div[class*="st-key-loc_"] img { border-radius: 8px; height: 92px; object-fit: cover; filter: brightness(0.62) saturate(0.8); }
 div[class*="st-key-loc_cur_"] { border-color: #f6e05e; box-shadow: 0 0 0 1px rgba(246,224,94,0.4), 0 10px 24px rgba(0,0,0,0.5); }
 div[class*="st-key-loc_cur_"] img { filter: none; }
-.loc-name { font-family: 'Cinzel', serif; font-weight: 800; color: #f6e05e; font-size: 14.5px; margin-top: 6px; }
+.loc-name {
+    font-family: 'Cinzel', serif;
+    font-weight: 800;
+    color: #f6e05e;
+    font-size: 14.5px;
+    margin-top: 6px;
+    min-height: 2.6em;
+    line-height: 1.3;
+    display: flex;
+    align-items: center;
+}
 .loc-meta { font-size: 12px; color: #a0aec0; }
 .loc-meta .done { color: #68d391; }
 
@@ -88,17 +101,50 @@ div[class*="st-key-hs_f_"] button {
 
 /* ── Dedektif çantası (envanter) ── */
 .st-key-inventory {
-    margin-top: 16px; padding: 12px 14px 6px 14px; border-radius: 12px;
+    margin-top: 16px;
+    padding: 14px 14px 18px 14px;
+    border-radius: 12px;
+    height: auto;
+    min-height: fit-content;
     background: linear-gradient(180deg, #241c13 0%, #19130d 100%);
-    border: 1px solid rgba(212,175,55,0.3); box-shadow: inset 0 2px 14px rgba(0,0,0,0.6);
+    border: 1px solid rgba(212,175,55,0.3);
+    box-shadow: inset 0 2px 14px rgba(0,0,0,0.6);
 }
-.inv-title { font-family: 'Cinzel', serif; font-weight: 800; color: #d4af37; letter-spacing: 2px; font-size: 14px; }
-.st-key-inventory img { border-radius: 6px; height: 74px; object-fit: cover; border: 1px solid rgba(212,175,55,0.5); }
-.inv-name { font-size: 11.5px; color: #e2e8f0; text-align: center; line-height: 1.25; margin-top: 2px; }
+.inv-title {
+    font-family: 'Cinzel', serif;
+    font-weight: 800;
+    color: #d4af37;
+    letter-spacing: 2px;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+.st-key-inventory img {
+    border-radius: 6px;
+    height: 74px;
+    object-fit: cover;
+    border: 1px solid rgba(212,175,55,0.5);
+}
+.inv-name {
+    font-size: 11px;
+    color: #e2e8f0;
+    text-align: center;
+    line-height: 1.3;
+    margin-top: 6px;
+    padding-bottom: 4px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
 .inv-empty {
-    height: 74px; border-radius: 6px; border: 1px dashed rgba(212,175,55,0.25);
-    display: flex; align-items: center; justify-content: center; color: rgba(212,175,55,0.35);
-    font-family: 'Cinzel', serif; font-size: 26px; background: rgba(0,0,0,0.25);
+    height: 74px;
+    border-radius: 6px;
+    border: 1px dashed rgba(212,175,55,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(212,175,55,0.35);
+    font-family: 'Cinzel', serif;
+    font-size: 26px;
+    background: rgba(0,0,0,0.25);
 }
 
 /* ── Delil penceresi ── */
