@@ -11,12 +11,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 3.9: ekipte kullanılan macOS sistem Python'u; 3.12: güncel sürüm.
-        # GitHub'ın Ubuntu makinelerinde 3.9 artık yok, bu yüzden resmi Python imajları kullanılıyor.
-        python-version: ["3.9", "3.12"]
+        # 3.11: requirements.txt'nin desteklediği en eski sürüm (pillow>=13); 3.12: güncel sürüm.
+        python-version: ["3.11", "3.12"]
         include:
-          - python-version: "3.9"
-            lock: requirements/ci-py39.lock.txt
+          - python-version: "3.11"
+            lock: requirements/ci-py311.lock.txt
           - python-version: "3.12"
             lock: requirements/ci-py312.lock.txt
     container: python:${{ matrix.python-version }}-slim

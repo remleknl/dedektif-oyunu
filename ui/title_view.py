@@ -299,13 +299,14 @@ def _send_reset_code() -> None:
         return
     with get_connection() as conn:
         code, msg = create_reset_code(conn, email)
-    if msg != RESET_CODE_SENT_MSG:
+    if msg != RESET_CODE_SENT_MSG and not code:
         # Kod oluşturuldu ama e-posta gönderilemedi (ör. SMTP ayarı yok).
         st.session_state.reset_flash = ("error", msg)
         return
     st.session_state.reset_email = email
     st.session_state.reset_debug_code = code  # yalnızca ALLOW_DEBUG_RESET_CODE açıkken dolu
-    st.session_state.reset_flash = None
+    # Deneme modunda e-posta gitmese de 2. adıma geçilir; kod ekranda gösterilir.
+    st.session_state.reset_flash = None if msg == RESET_CODE_SENT_MSG else ("error", msg)
 
 
 def _change_reset_email() -> None:
