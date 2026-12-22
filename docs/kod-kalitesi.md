@@ -78,7 +78,7 @@ tümü kapatıldı.
 71 passed
 ```
 
-*(GitHub Actions üzerinde Python **3.9** ve **3.12** sürümlerinde otomatik olarak doğrulanmaktadır.)*
+*(GitHub Actions üzerinde Python **3.11** ve **3.12** sürümlerinde otomatik olarak doğrulanmaktadır.)*
 
 ## Yerelde çalıştırma
 
@@ -92,7 +92,7 @@ python -m pytest --cov              # testler ve kapsam
 
 ## Kilit dosyaları (CI bağımlılıkları)
 
-CI, paketleri `requirements/ci-py39.lock.txt` ve `requirements/ci-py312.lock.txt` dosyalarından
+CI, paketleri `requirements/ci-py311.lock.txt` ve `requirements/ci-py312.lock.txt` dosyalarından
 `pip install --require-hashes --only-binary :all:` ile kurar: her paket tam sürümüyle ve SHA-256
 özetiyle doğrulanır, kaynaktan derleme betiği çalıştırılmaz (SonarQube kuralları S8541, S8544).
 Yerelde geliştirme için `requirements-dev.txt` kullanılmaya devam eder.
@@ -101,7 +101,7 @@ Yerelde geliştirme için `requirements-dev.txt` kullanılmaya devam eder.
 (güncel pip gerekir: `pip install -U pip`):
 
 ```bash
-for v in 3.9 3.12; do
+for v in 3.11 3.12; do
   pip install --dry-run --ignore-installed --report report-$v.json --only-binary :all: \
     --implementation cp --python-version $v --abi cp${v/./} --abi abi3 --abi none \
     --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 \

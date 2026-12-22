@@ -29,10 +29,38 @@ docs/               # Mimari belge, kod kalitesi raporu ve AI günlüğü
 
 ## Nasıl Çalıştırılır
 
+**Gereksinim: Python 3.11 veya üstü.** (Streamlit ve Pillow'un güvenlik yamalı sürümleri Python 3.9/3.10'u
+desteklemez; macOS'taki hazır `python3` genellikle 3.9'dur.) Sürümü `python3 --version` ile kontrol edin; eskiyse
+[python.org/downloads](https://www.python.org/downloads/) adresinden ya da macOS'ta `brew install python@3.12` ile kurun.
+
+**macOS / Linux**
+
 ```bash
+git clone https://github.com/remleknl/dedektif-oyunu.git
+cd dedektif-oyunu
+python3.12 -m venv .venv            # 3.11 kurduysanız: python3.11 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 streamlit run app.py
 ```
+
+**Windows (PowerShell)**
+
+```powershell
+git clone https://github.com/remleknl/dedektif-oyunu.git
+cd dedektif-oyunu
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Oyun tarayıcıda `http://localhost:8501` adresinde açılır. Veritabanı (`data/game.db`) ilk açılışta kendiliğinden
+oluşturulur ve üç senaryo (Kolay / Orta / Zor) yüklenir; ayrıca bir kurulum adımı gerekmez. Streamlit ilk
+çalıştırmada terminalde e-posta sorarsa boş bırakıp Enter'a basmanız yeterlidir.
+
+Şifre sıfırlama e-postası için `.env` ayarı gerekir; ayar yoksa oyunun geri kalanı normal çalışır
+(bkz. [Ortam Değişkenleri](#ortam-değişkenleri-smtp--şifre-sıfırlama)).
 
 ## Testler
 
@@ -43,7 +71,7 @@ python -m pytest
 
 Testler her seferinde geçici bir veritabanı (`fresh_db`) kullanır; `data/game.db` dosyasına dokunmaz.
 PR açmadan önce testlerin geçtiğinden emin olun. Testler her PR'da ve `dev`/`main`'e her push'ta
-GitHub Actions ile **Python 3.9** ve **3.12** sürümlerinde otomatik olarak çalışır (`.github/workflows/tests.yml`).
+GitHub Actions ile **Python 3.11** ve **3.12** sürümlerinde otomatik olarak çalışır (`.github/workflows/tests.yml`).
 
 ## Kod Kalitesi ve Güvenlik
 
@@ -61,7 +89,7 @@ Son ölçüm sonuçları ve SonarQube Cloud kurulum adımları: [docs/kod-kalite
 
 | Kontrol | Sonuç |
 | --- | --- |
-| **pytest** | **71 passed** (Python 3.9 & 3.12 CI yeşil) |
+| **pytest** | **71 passed** (Python 3.11 & 3.12 CI yeşil) |
 | **SonarCloud** | **Quality Gate Passed** — Maintainability, Security, Reliability: **A** |
 | **Bandit** | 3.066 satır tarandı — **0 bulgu** (High/Medium/Low: 0, `#nosec`: 0) |
 | **pip-audit** | **No known vulnerabilities found** (`streamlit>=1.54.0`, `pillow>=13.0.0`) |
@@ -124,6 +152,16 @@ Cuma akşamı → release/hafta-N → main, tag: v0.x.0
 | `SMTP_USER` | `ornek@gmail.com` | Gönderici hesap kullanıcı adı |
 | `SMTP_PASS` | `buraya_uygulama_sifresi_gelecek` | E-posta hesabı uygulama şifresi |
 | `SMTP_FROM` | `ornek@gmail.com` | Gönderen e-posta adresi |
+| `ALLOW_DEBUG_RESET_CODE` | `1` | *(İsteğe bağlı, yalnızca deneme için)* Kodu e-posta yerine ekranda gösterir |
+
+`.env` dosyasını değiştirdikten sonra oyunu kapatıp yeniden başlatın. Gmail kullanılacaksa `SMTP_HOST`
+`smtp.gmail.com` kalmalı, `SMTP_PASS` olarak hesabın normal şifresi değil **uygulama şifresi**
+(Google Hesabı → Güvenlik → İki adımlı doğrulama → Uygulama şifreleri) yazılmalıdır.
+
+**E-posta ayarı olmadan şifre sıfırlamayı denemek:** `.env` dosyasına yalnızca `ALLOW_DEBUG_RESET_CODE=1`
+satırını yazıp oyunu yeniden başlatın. "Şifremi Unuttum" ekranı e-posta gönderemediğini söyler ama
+6 haneli kodu ekranda gösterir; kod ve yeni şifreyle sıfırlama tamamlanabilir. Bu mod yalnızca yerel deneme
+içindir, gerçek kullanımda açık bırakılmamalıdır.
 
 ## Yapay Zeka Aracı Kullanımı
 

@@ -86,3 +86,23 @@ def test_reset_without_smtp_shows_error(fresh_db, monkeypatch):
 
     assert any("gönderilemedi" in e.value for e in at.error)
     assert "reset_email" not in at.session_state
+
+
+def test_reset_demo_mode_shows_code_without_smtp(fresh_db, monkeypatch):
+    for key in ("SMTP_USER", "SMTP_PASS"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("ALLOW_DEBUG_RESET_CODE", "1")
+    with db.get_connection() as conn:
+        auth.register_user(conn, "dedektif1", "d1@ornek.com", "Sifre123")
+    at = _run(AppTest.from_file(APP))
+    at.text_input(key="reset_email_input").input("d1@ornek.com")
+    at = _run(_button(at, "6 Haneli Doğrulama Kodu Gönder").click())
+
+    code = at.session_state.reset_debug_code
+    assert code and any(code in w.value for w in at.warning)
+    at.text_input(key="reset_code_input").input(code)
+    at.text_input(key="reset_new_pw").input("YeniSifre123")
+    at.text_input(key="reset_new_pw_2").input("YeniSifre123")
+    at = _run(_button(at, "Şifreyi Güncelle").click())
+    with db.get_connection() as conn:
+        assert auth.login_user(conn, "dedektif1", "YeniSifre123")[0]
