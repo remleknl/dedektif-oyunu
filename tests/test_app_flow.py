@@ -224,3 +224,25 @@ def test_end_screen_counts_wasted_evidence(fresh_db):
     stats = [m.value for m in at.markdown if "stat" in m.value and "BOŞA SUNULAN" in m.value]
     assert any('<div class="v">1</div>' in s for s in stats)
     assert any("RÜTBE · DEDEKTİF" in m.value for m in at.markdown)  # kazandı ama eksik: 1 yıldız
+
+
+def test_hotspot_opens_clue_without_page_reload(fresh_db):
+    """Büyüteç bir bağlantı değil düğme: tıklayınca adres değişmez, delil penceresi açılır."""
+    at = _start_game(_logged_in_app())
+    hotspots = [b for b in at.button if b.key and b.key.startswith("hs_p_")]
+    assert hotspots, [b.key for b in at.button]
+    clue_id = int(hotspots[0].key.removeprefix("hs_p_"))
+
+    at = _run(hotspots[0].click())
+
+    assert "clue_id" not in at.query_params
+    assert "open_clue_id" not in at.session_state  # pencere ✕ ile kapanırsa yeniden açılmasın
+    assert any(b.label == "💼 Çantaya Koy" for b in at.button)
+
+    at = _run(_button(at, "💼 Çantaya Koy").click())
+    with db.get_connection() as conn:
+        assert conn.execute(
+            "SELECT COUNT(*) FROM session_clues WHERE session_id = ? AND clue_id = ?",
+            (at.session_state.session_id, clue_id),
+        ).fetchone()[0] == 1
+    assert any(b.key == f"hs_f_{clue_id}" for b in at.button)
