@@ -45,7 +45,8 @@ def test_reset_asks_email_once(fresh_db, monkeypatch):
     at.text_input(key="reset_email_input").input("d1@ornek.com")
     at = _run(_button(at, "6 Haneli Doğrulama Kodu Gönder").click())
 
-    assert sent and sent[0][0] == "d1@ornek.com"
+    assert sent
+    assert sent[0][0] == "d1@ornek.com"
     assert not at.error
     assert any("d1@ornek.com" in i.value for i in at.info)
     reset_keys = {t.key for t in at.text_input if t.key and t.key.startswith("reset_")}
@@ -99,7 +100,8 @@ def test_reset_demo_mode_shows_code_without_smtp(fresh_db, monkeypatch):
     at = _run(_button(at, "6 Haneli Doğrulama Kodu Gönder").click())
 
     code = at.session_state.reset_debug_code
-    assert code and any(code in w.value for w in at.warning)
+    assert code
+    assert any(code in w.value for w in at.warning)
     at.text_input(key="reset_code_input").input(code)
     at.text_input(key="reset_new_pw").input("YeniSifre123")
     at.text_input(key="reset_new_pw_2").input("YeniSifre123")

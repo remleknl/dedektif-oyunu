@@ -59,7 +59,8 @@ def test_collect_clue_is_idempotent(fresh_db):
 def test_confront_with_right_clue_catches_contradiction(fresh_db):
     sid = session.start_game("Test")
     result = contradiction.confront(sid, statement_id=1, clue_id=5)
-    assert result is not None and "23.00" in result["explanation"]
+    assert result is not None
+    assert "23.00" in result["explanation"]
     caught = contradiction.get_caught_contradictions(sid)
     assert [c["clue_name"] for c in caught] == ["Saat Çizelgesi"]
 
@@ -119,9 +120,11 @@ def test_register_login_and_duplicate(fresh_db):
     with db.get_connection() as conn:
         assert auth.register_user(conn, "dedektif", "d@ornek.com", "Sifre123")[0]
         ok, msg = auth.register_user(conn, "dedektif", "x@ornek.com", "Sifre123")
-        assert not ok and "kullanıcı adı" in msg.lower()
+        assert not ok
+        assert "kullanıcı adı" in msg.lower()
         user, _ = auth.login_user(conn, "D@ORNEK.COM", "Sifre123")
-        assert user and user["username"] == "dedektif"
+        assert user
+        assert user["username"] == "dedektif"
         assert auth.login_user(conn, "dedektif", "yanlis")[0] is None
 
 
@@ -130,7 +133,8 @@ def test_password_reset_code_single_use(fresh_db, monkeypatch):
     with db.get_connection() as conn:
         auth.register_user(conn, "dedektif", "d@ornek.com", "Sifre123")
         code, _ = auth.create_reset_code(conn, "d@ornek.com")
-        assert code and len(code) == 6
+        assert code
+        assert len(code) == 6
         assert auth.reset_password_with_code(conn, "d@ornek.com", code, "Yeni1234")[0]
         assert not auth.reset_password_with_code(conn, "d@ornek.com", code, "Baska123")[0]
         assert auth.login_user(conn, "dedektif", "Yeni1234")[0]
@@ -144,7 +148,8 @@ def test_resume_and_restart_session(fresh_db):
         first, resumed = auth.get_or_create_user_session(conn, uid, "dedektif", "easy_karaca")
         assert not resumed
         again, resumed = auth.get_or_create_user_session(conn, uid, "dedektif", "easy_karaca")
-        assert resumed and again == first
+        assert resumed
+        assert again == first
         restarted = auth.restart_user_session(conn, uid, "dedektif", "easy_karaca")
         assert restarted != first
 
@@ -187,7 +192,8 @@ def test_login_nonexistent_user_and_legacy_rehash(fresh_db):
 
         # Giriş başarılı olmalı ve hash otomatik 600.000 tura yükseltilmeli
         user, _ = auth.login_user(conn, "eski@ornek.com", "Sifre123")
-        assert user and user["username"] == "eskiuser"
+        assert user
+        assert user["username"] == "eskiuser"
 
         new_hash = conn.execute(
             "SELECT password_hash FROM users WHERE id = ?", (user["id"],)
@@ -235,7 +241,8 @@ def test_auth_edge_cases_and_brute_force_lockout(fresh_db, monkeypatch):
 
         # Kayıtsız e-posta ile sıfırlama talebi (genel mesaj dönmeli)
         code, msg = auth.create_reset_code(conn, "yok@ornek.com")
-        assert code is None and "kayıtlıysa" in msg.lower()
+        assert code is None
+        assert "kayıtlıysa" in msg.lower()
 
         # 5 hatalı sıfırlama denemesi sonrası kod iptal edilmeli
         monkeypatch.setenv("ALLOW_DEBUG_RESET_CODE", "1")
@@ -290,9 +297,11 @@ def test_send_reset_email_success_and_failure(fresh_db, monkeypatch):
         # Başarılı gönderim dalı
         _FakeSMTP.should_fail = False
         code, msg = auth.create_reset_code(conn, "d@ornek.com")
-        assert code and "gönderilmiştir" in msg.lower()
+        assert code
+        assert "gönderilmiştir" in msg.lower()
 
         # Hatalı gönderim dalı
         _FakeSMTP.should_fail = True
         code, msg = auth.create_reset_code(conn, "d@ornek.com")
-        assert code and "gönderilemedi" in msg.lower()
+        assert code
+        assert "gönderilemedi" in msg.lower()

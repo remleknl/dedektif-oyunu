@@ -121,7 +121,8 @@ def test_hard_scenario_all_five_contradictions_catchable(fresh_db):
 
     for stmt_id, clue_id in pairs:
         res = contradiction.confront(sid, statement_id=stmt_id, clue_id=clue_id)
-        assert res is not None and len(res["explanation"]) > 10
+        assert res is not None
+        assert len(res["explanation"]) > 10
 
     caught = contradiction.get_caught_contradictions(sid)
     assert len(caught) == 5
